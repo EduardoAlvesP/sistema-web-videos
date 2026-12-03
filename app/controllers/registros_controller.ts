@@ -36,6 +36,8 @@ export default class RegistrosController {
       if (texto) {
         await Review.create({ registroId: registro.id, texto }, { client: trx })
       }
+      // T12: assistiu, sai da watchlist (se estava lá)
+      await auth.getUserOrFail().related('watchlist').detach([video.id], trx)
     })
 
     session.flash('success', texto ? 'Registrado! Review publicada!' : 'Registrado!')

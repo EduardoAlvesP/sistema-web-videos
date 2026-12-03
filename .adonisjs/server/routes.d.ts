@@ -15,6 +15,14 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.store': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
+    'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
   }
@@ -26,6 +34,8 @@ export type ScannedRoutes = {
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
+    'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
   }
@@ -37,6 +47,8 @@ export type ScannedRoutes = {
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.index': { paramsTuple?: []; params?: {} }
+    'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
   }
@@ -45,6 +57,12 @@ export type ScannedRoutes = {
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
     'videos.store': { paramsTuple?: []; params?: {} }
+    'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

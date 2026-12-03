@@ -5,6 +5,7 @@ import YoutubeClient, { VideoNaoEncontradoError } from '#services/youtube_client
 import { enviarVideo } from '#services/video_service'
 import { enviarVideoValidator } from '#validators/video'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 /**
@@ -81,10 +82,12 @@ export default class VideosController {
       .preload('tags', (q) => q.orderBy('nome'))
       .firstOrFail()
 
+    const userId = auth.getUserOrFail().id
+
     // T11: registros do usuário logado (mais recente primeiro) e nota média do vídeo
     const meusRegistros = await Registro.query()
       .where('video_id', video.id)
-      .where('user_id', auth.getUserOrFail().id)
+      .where('user_id', userId)
       .orderBy('data_assistido', 'desc')
       .orderBy('id', 'desc')
       .preload('review')
@@ -106,8 +109,16 @@ export default class VideosController {
     const totalNotas = Number(media.$extras.total)
     const notaMedia = totalNotas ? Number(media.$extras.media).toFixed(1).replace('.', ',') : null
 
+    // T12: o vídeo está na watchlist do usuário? (uma consulta só, pela PK)
+    const naLista = !!(await db
+      .from('watchlist')
+      .where('user_id', userId)
+      .where('video_id', video.id)
+      .first())
+
     return view.render('pages/videos/show', {
       video,
+      naLista,
       meusRegistros,
       reviews,
       notaMedia,

@@ -13,4 +13,5 @@ export const controllers = {
   Reviews: () => import('#controllers/reviews_controller'),
   Session: () => import('#controllers/session_controller'),
   Videos: () => import('#controllers/videos_controller'),
+  Watchlist: () => import('#controllers/watchlist_controller'),
 }

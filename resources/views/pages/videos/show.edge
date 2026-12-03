@@ -102,6 +102,21 @@
             @end
             @!button({ text: 'Marcar como assistido', type: 'submit', block: true })
           @end
+          {{-- T12: alterna entre adicionar e remover da watchlist --}}
+          @form({
+            route: naLista ? 'watchlist.destroy' : 'watchlist.store',
+            routeParams: { id: video.id },
+            method: 'POST',
+            class: 'mt-3',
+          })
+            @!button({
+              text: naLista ? 'Remover da lista' : 'Assistir depois',
+              type: 'submit',
+              variant: 'secondary',
+              block: true,
+              class: 'mb-0',
+            })
+          @end
         </div>
         @if(meusRegistros.length)
           <section>

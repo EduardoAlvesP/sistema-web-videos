@@ -45,6 +45,16 @@ router
       .where('id', router.matchers.number())
       .as('registros.destroy')
 
+    router.get('lista', [controllers.Watchlist, 'index']).as('watchlist.index')
+    router
+      .post('videos/:id/lista', [controllers.Watchlist, 'store'])
+      .where('id', router.matchers.number())
+      .as('watchlist.store')
+    router
+      .post('videos/:id/lista/remover', [controllers.Watchlist, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('watchlist.destroy')
+
     router
       .get('registros/:id/review', [controllers.Reviews, 'edit'])
       .where('id', router.matchers.number())
