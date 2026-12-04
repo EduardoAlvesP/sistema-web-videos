@@ -1,6 +1,15 @@
 import app from '@adonisjs/core/services/app'
+import { errors as limiterErrors } from '@adonisjs/limiter'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
+
+/**
+ * Rotas com throttleAuth (start/limiter.ts) -> tela renderizada no 429
+ */
+const TELAS_COM_LIMITE: Record<string, string> = {
+  '/login': 'pages/auth/login',
+  '/signup': 'pages/auth/signup',
+}
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -34,6 +43,18 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Rate limit no login/cadastro: em vez do texto cru, a própria tela com o erro e status 429
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.request.accepts(['html'])) {
+      const pagina = TELAS_COM_LIMITE[ctx.route?.pattern ?? '']
+      if (pagina) {
+        const headers = error.getDefaultHeaders()
+        Object.entries(headers).forEach(([nome, valor]) => ctx.response.header(nome, valor))
+        // share (e não render data): o alerta fica no layout, que é componente e não vê os dados da página
+        ctx.view.share({ erroLimite: error.getResponseMessage(ctx) })
+        const html = await ctx.view.render(pagina)
+        return ctx.response.status(error.status).send(html)
+      }
+    }
     return super.handle(error, ctx)
   }
 

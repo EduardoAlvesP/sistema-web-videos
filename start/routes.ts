@@ -8,6 +8,7 @@
 */
 
 import { middleware } from '#start/kernel'
+import { throttleAuth } from '#start/limiter'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
@@ -16,10 +17,10 @@ router.on('/').render('pages/home').as('home')
 router
   .group(() => {
     router.get('signup', [controllers.NewAccount, 'create'])
-    router.post('signup', [controllers.NewAccount, 'store'])
+    router.post('signup', [controllers.NewAccount, 'store']).use(throttleAuth)
 
     router.get('login', [controllers.Session, 'create'])
-    router.post('login', [controllers.Session, 'store'])
+    router.post('login', [controllers.Session, 'store']).use(throttleAuth)
   })
   .use(middleware.guest())
 
