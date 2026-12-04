@@ -3,9 +3,10 @@
   matches its route. By default nested URLs count as a match, so a
   "Settings" link stays active on "/settings/security". Pass `exact: true`
   to only match the route itself, and `inativoEm` (list of route names) to
-  stay inactive on those routes.
+  stay inactive on those routes. `routeParams` vai para o urlFor (ex.: perfil
+  do usuário logado).
 --}}
-@let(linkHref = urlFor($props.get('route')))
+@let(linkHref = urlFor($props.get('route'), $props.get('routeParams')))
 @let(currentPath = request.url())
 @let(excluded = ($props.get('inativoEm') ?? []).some((name) => currentPath === urlFor(name)))
 @let(isActive =
@@ -16,7 +17,7 @@
 
 <a {{
   $props
-    .except(['route', 'exact', 'inativoEm'])
+    .except(['route', 'routeParams', 'exact', 'inativoEm'])
     .merge({ href: linkHref, 'aria-current': isActive ? 'page' : false })
     .toAttrs()
 }}>

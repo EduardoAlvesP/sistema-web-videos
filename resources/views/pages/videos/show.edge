@@ -123,6 +123,21 @@
               class: 'mb-0',
             })
           @end
+          {{-- T14: alterna a fita na vitrine do perfil --}}
+          @form({
+            route: 'favoritos.toggle',
+            routeParams: { id: video.id },
+            method: 'POST',
+            class: 'mt-3',
+          })
+            @!button({
+              text: ehFavorito ? 'Remover dos favoritos' : 'Favoritar',
+              type: 'submit',
+              variant: 'secondary',
+              block: true,
+              class: 'mb-0',
+            })
+          @end
         </section>
         @if(meusRegistros.length)
           <section>

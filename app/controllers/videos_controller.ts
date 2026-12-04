@@ -116,9 +116,17 @@ export default class VideosController {
       .where('video_id', video.id)
       .first())
 
+    // T14: o vídeo está na vitrine do usuário? (consulta pelo unique user+vídeo)
+    const ehFavorito = !!(await db
+      .from('favoritos')
+      .where('user_id', userId)
+      .where('video_id', video.id)
+      .first())
+
     return view.render('pages/videos/show', {
       video,
       naLista,
+      ehFavorito,
       meusRegistros,
       reviews,
       notaMedia,

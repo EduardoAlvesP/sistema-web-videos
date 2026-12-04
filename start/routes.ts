@@ -26,7 +26,12 @@ router
 
 router
   .group(() => {
-    router.on('/dashboard').render('pages/dashboard').as('dashboard')
+    // nome 'dashboard' mantido: é o destino pós-login/cadastro
+    router
+      .get('dashboard', ({ auth, response }) =>
+        response.redirect().toRoute('perfis.show', { id: auth.getUserOrFail().id })
+      )
+      .as('dashboard')
     router.delete('logout', [controllers.Session, 'destroy'])
 
     router.get('videos', [controllers.Videos, 'index']).as('videos.index')
@@ -55,6 +60,20 @@ router
       .delete('videos/:id/lista/remover', [controllers.Watchlist, 'destroy'])
       .where('id', router.matchers.number())
       .as('watchlist.destroy')
+
+    router
+      .get('u/:id', [controllers.Perfis, 'show'])
+      .where('id', router.matchers.number())
+      .as('perfis.show')
+    router.get('perfil/editar', [controllers.Perfis, 'edit']).as('perfis.edit')
+    // PUT via method spoofing (mesmo padrão das exclusões com DELETE)
+    router.put('perfil', [controllers.Perfis, 'update']).as('perfis.update')
+
+    router
+      .post('videos/:id/favorito', [controllers.Favoritos, 'toggle'])
+      .where('id', router.matchers.number())
+      .as('favoritos.toggle')
+    router.put('perfil/favoritos', [controllers.Favoritos, 'sync']).as('favoritos.sync')
 
     router
       .get('registros/:id/review', [controllers.Reviews, 'edit'])

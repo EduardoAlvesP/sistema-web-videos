@@ -41,8 +41,12 @@ const shieldConfig = defineConfig({
       // detalhe do vídeo, espaçamento dos disquetes) e o Vite injeta <style> em dev.
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      // data: cobre SVGs embutidos; ytimg/img.youtube são as thumbnails dos vídeos
-      imgSrc: ["'self'", 'data:', 'https://i.ytimg.com', 'https://img.youtube.com'],
+      // data: cobre SVGs embutidos; ytimg/img.youtube são as thumbnails dos vídeos.
+      // https: (qualquer host com HTTPS) por causa da foto de perfil, que é uma URL
+      // livre digitada pelo usuário (T14). O validator só aceita https, e imagem não
+      // executa código; http: continua bloqueado. Os hosts do YouTube ficam listados
+      // para deixar explícito de onde vêm as thumbnails.
+      imgSrc: ["'self'", 'data:', 'https:', 'https://i.ytimg.com', 'https://img.youtube.com'],
       // player embed do YouTube
       frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
       connectSrc: ["'self'", ...viteHmr],

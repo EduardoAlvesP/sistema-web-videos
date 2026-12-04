@@ -8,6 +8,11 @@ import Lista from '#models/lista'
 import User from '#models/user'
 
 export default class Video extends VideoSchema {
+  /** Thumbnail do YouTube montada pelo youtube_id (não depende da coluna thumbnail). */
+  get capa() {
+    return `https://i.ytimg.com/vi/${this.youtubeId}/hqdefault.jpg`
+  }
+
   @belongsTo(() => Canal)
   declare canal: BelongsTo<typeof Canal>
 

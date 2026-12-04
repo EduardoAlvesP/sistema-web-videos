@@ -33,19 +33,12 @@
                 class:
                   'box group flex h-full flex-col transition-transform hover:-translate-y-0.5',
               })
-                @if(video.thumbnail)
-                  <img
-                    src="{{ video.thumbnail }}"
-                    alt=""
-                    loading="lazy"
-                    class="aspect-video w-full border-b-2 border-tinta object-cover"
-                  />
-                @else
-                  <div
-                    class="aspect-video w-full border-b-2 border-tinta bg-tinta"
-                    aria-hidden="true"
-                  ></div>
-                @end
+                <img
+                  src="{{ video.capa }}"
+                  alt="Capa do vídeo {{ video.titulo }}"
+                  loading="lazy"
+                  class="aspect-video w-full border-b-2 border-tinta bg-tinta object-cover"
+                />
 
                 <div class="flex flex-col gap-1 p-4">
                   <h2 class="font-bold leading-snug break-words group-hover:text-rosa">

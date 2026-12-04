@@ -1,0 +1,62 @@
+{{--
+  Assistidos (T14): os registros mais recentes do dono do perfil.
+  Props: registros (Registro[] com video.canal), total (todos os registros).
+--}}
+@let(registros = $props.get('registros'))
+@let(total = $props.get('total'))
+
+<section aria-labelledby="assistidos-titulo" class="min-w-0">
+  <div class="flex items-baseline justify-between gap-4 border-b-2 border-tinta pb-3">
+    <h2 id="assistidos-titulo" class="font-display text-[22px] leading-tight">Assistidos</h2>
+    {{-- Vira link "Ver todos (N)" quando existir a página com todos os registros --}}
+    <span class="font-mono text-sm text-apagado">{{ `${total} no total` }}</span>
+  </div>
+  @if(registros.length)
+    <ul>
+      @each(registro in registros)
+        <li class="flex items-center gap-4 border-b border-lilas py-3.5">
+          @link({
+            route: 'videos.show',
+            routeParams: { id: registro.video.id },
+            class: 'shrink-0',
+            tabindex: '-1',
+            'aria-hidden': 'true',
+          })
+            <img
+              src="{{ registro.video.capa }}"
+              alt=""
+              loading="lazy"
+              class="aspect-video w-[84px] border-2 border-tinta bg-tinta object-cover"
+            />
+          @end
+
+          <div class="flex min-w-0 flex-1 flex-col">
+            @link({
+              route: 'videos.show',
+              routeParams: { id: registro.video.id },
+              class: 'truncate font-bold hover:text-rosa',
+            })
+              {{ registro.video.titulo }}
+            @end
+
+            <span class="truncate text-sm text-apagado">
+              {{ registro.video.canal ? registro.video.canal.nome : '—' }}
+            </span>
+          </div>
+          <div class="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <span class="font-mono text-sm text-apagado">
+              {{ registro.dataAssistido.toFormat('dd/MM/yyyy') }}
+            </span>
+            @if(registro.nota)
+              @!disquetes({ nota: registro.nota, tamanho: 15 })
+            @else
+              <span class="font-mono text-xs text-apagado">sem nota</span>
+            @end
+          </div>
+        </li>
+      @end
+    </ul>
+  @else
+    <p class="mt-4 text-apagado">Nenhum vídeo assistido ainda.</p>
+  @end
+</section>

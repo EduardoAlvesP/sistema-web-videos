@@ -10,6 +10,8 @@ test.group('Content Security Policy', () => {
     assert.include(csp, 'frame-src https://www.youtube.com https://www.youtube-nocookie.com')
     assert.include(csp, 'img-src')
     assert.include(csp, 'https://i.ytimg.com')
+    // foto de perfil por URL (T14): qualquer imagem https
+    assert.match(csp ?? '', /img-src [^;]*https: /)
     assert.include(csp, 'font-src')
     assert.include(csp, 'https://fonts.gstatic.com')
   })

@@ -20,6 +20,11 @@ export type ScannedRoutes = {
     'watchlist.index': { paramsTuple?: []; params?: {} }
     'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'perfis.edit': { paramsTuple?: []; params?: {} }
+    'perfis.update': { paramsTuple?: []; params?: {} }
+    'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'favoritos.sync': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -35,6 +40,8 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
+    'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
@@ -48,6 +55,8 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
+    'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
@@ -58,6 +67,7 @@ export type ScannedRoutes = {
     'videos.store': { paramsTuple?: []; params?: {} }
     'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
@@ -65,6 +75,10 @@ export type ScannedRoutes = {
     'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  PUT: {
+    'perfis.update': { paramsTuple?: []; params?: {} }
+    'favoritos.sync': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {
