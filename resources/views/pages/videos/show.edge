@@ -37,34 +37,40 @@
       <div class="flex min-w-0 flex-col gap-6">
         <h1 class="font-display text-[32px] leading-[1.1] break-words">{{ video.titulo }}</h1>
 
-        <dl class="border-t-2 border-tinta">
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Arquivado por</dt>
-            <dd class="font-semibold">{{ video.publicador ? video.publicador.nome : '—' }}</dd>
-          </div>
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Data de entrada</dt>
-            <dd class="font-mono font-bold">
-              {{ video.createdAt ? video.createdAt.toFormat('dd/MM/yyyy') : '—' }}
-            </dd>
-          </div>
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Média do acervo</dt>
-            <dd class="flex flex-col gap-1">
-              @if(notaMedia)
-                @!disquetes({
-                  nota: Number(String(notaMedia).replace(',', '.')),
-                  tamanho: 16,
-                })
-                <span class="font-mono text-sm font-bold">
-                  {{ `${notaMedia} em ${totalNotas} ${totalNotas === 1 ? 'avaliação' : 'avaliações'}` }}
-                </span>
-              @else
-                <span class="text-apagado">Ainda sem notas</span>
-              @end
-            </dd>
-          </div>
-        </dl>
+        <section aria-label="Dados do vídeo">
+          <dl class="border-t-2 border-tinta">
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Arquivado por</dt>
+              <dd class="font-semibold">{{ video.publicador ? video.publicador.nome : '—' }}</dd>
+            </div>
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Data de entrada</dt>
+              <dd class="font-mono font-bold">
+                {{
+                  video.createdAt
+                    ? video.createdAt.toFormat('dd/MM/yyyy')
+                    : '—'
+                }}
+              </dd>
+            </div>
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Média do acervo</dt>
+              <dd class="flex flex-col gap-1">
+                @if(notaMedia)
+                  @!disquetes({
+                    nota: Number(String(notaMedia).replace(',', '.')),
+                    tamanho: 16,
+                  })
+                  <span class="font-mono text-sm font-bold">
+                    {{ `${notaMedia} em ${totalNotas} ${totalNotas === 1 ? 'avaliação' : 'avaliações'}` }}
+                  </span>
+                @else
+                  <span class="text-apagado">Ainda sem notas</span>
+                @end
+              </dd>
+            </div>
+          </dl>
+        </section>
         @if(meusRegistros.length)
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
             <span
@@ -79,7 +85,7 @@
           </div>
         @end
 
-        <div class="box p-5">
+        <section class="box p-5" aria-label="Marcar como assistido">
           @form({
             route: 'registros.store',
             routeParams: { id: video.id },
@@ -117,7 +123,7 @@
               class: 'mb-0',
             })
           @end
-        </div>
+        </section>
         @if(meusRegistros.length)
           <section>
             <h2 class="border-b-2 border-tinta pb-2 text-lg font-bold">Seus registros</h2>
@@ -171,44 +177,46 @@
       @if(reviews.length)
         <ul class="grid gap-7 md:grid-cols-2">
           @each(review in reviews)
-            <li class="ficha min-w-0">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                <strong>{{ review.registro.user.nome }}</strong>
-                <span class="font-mono text-sm text-apagado">
-                  {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
-                </span>
-              </div>
-              <div class="flex h-8 items-center">
-                @!disquetes({ nota: review.registro.nota, tamanho: 18 })
-              </div>
-              <p class="font-serif text-[17px] break-words">
-                <span class="whitespace-pre-line">{{ review.texto }}</span>
-              </p>
-              @if(review.registro.userId === auth.user.id)
-                <div class="mt-2 flex flex-wrap items-center gap-4">
-                  @link({
-                    route: 'reviews.edit',
-                    routeParams: { id: review.registroId },
-                    class: 'il text-sm',
-                  })
-                    Editar
-                  @end
-                  @form({
-                    route: 'reviews.destroy',
-                    routeParams: { id: review.id },
-                    method: 'POST',
-                    class: 'inline-flex',
-                  })
-                    @!button({
-                      text: 'Excluir',
-                      type: 'submit',
-                      variant: 'secondary',
-                      size: 'sm',
-                      class: 'mb-0',
-                    })
-                  @end
+            <li class="min-w-0">
+              <article class="ficha h-full min-w-0">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <strong>{{ review.registro.user.nome }}</strong>
+                  <span class="font-mono text-sm text-apagado">
+                    {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
+                  </span>
                 </div>
-              @end
+                <div class="flex h-8 items-center">
+                  @!disquetes({ nota: review.registro.nota, tamanho: 18 })
+                </div>
+                <p class="font-serif text-[17px] break-words">
+                  <span class="whitespace-pre-line">{{ review.texto }}</span>
+                </p>
+                @if(review.registro.userId === auth.user.id)
+                  <div class="mt-2 flex flex-wrap items-center gap-4">
+                    @link({
+                      route: 'reviews.edit',
+                      routeParams: { id: review.registroId },
+                      class: 'il text-sm',
+                    })
+                      Editar
+                    @end
+                    @form({
+                      route: 'reviews.destroy',
+                      routeParams: { id: review.id },
+                      method: 'POST',
+                      class: 'inline-flex',
+                    })
+                      @!button({
+                        text: 'Excluir',
+                        type: 'submit',
+                        variant: 'secondary',
+                        size: 'sm',
+                        class: 'mb-0',
+                      })
+                    @end
+                  </div>
+                @end
+              </article>
             </li>
           @end
         </ul>
