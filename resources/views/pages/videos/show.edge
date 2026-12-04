@@ -76,6 +76,18 @@
                 @end
               </dd>
             </div>
+            {{-- T17: média entre quem o usuário segue; some quando ninguém do círculo deu nota --}}
+            @if(circulo.media !== null)
+              <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+                <dt class="text-sm text-apagado">Média do seu círculo</dt>
+                <dd class="flex flex-col gap-1">
+                  @!disquetes({ nota: circulo.media, tamanho: 16 })
+                  <span class="font-mono text-sm font-bold">
+                    {{ `${circulo.media.toFixed(1).replace('.', ',')} em ${circulo.total} ${circulo.total === 1 ? 'avaliação' : 'avaliações'}` }}
+                  </span>
+                </dd>
+              </div>
+            @end
           </dl>
         </section>
         @if(meusRegistros.length)
@@ -203,60 +215,97 @@
         @end
       </div>
       <div class="min-w-0 lg:col-start-1 lg:row-start-2">
-        {{-- Reviews --}}
-        <section class="mt-6 lg:mt-4">
-          <h2 class="mb-7 border-b-2 border-tinta pb-3 font-display text-[28px] leading-tight">
+        {{-- Reviews (T13) com as abas Todas / De quem eu sigo (T17): links, funcionam sem JS --}}
+        <section id="reviews" class="mt-6 scroll-mt-6 lg:mt-4" aria-labelledby="reviews-titulo">
+          <h2 id="reviews-titulo" class="mb-5 font-display text-[28px] leading-tight">
             Fichas de review
           </h2>
-          @if(reviews.length)
-            <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
-              @each(review in reviews)
-                <li class="min-w-0">
-                  <article class="ficha h-full min-w-0">
-                    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                      <strong>{{ review.registro.user.nome }}</strong>
-                      <span class="font-mono text-sm text-apagado">
-                        {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
-                      </span>
-                    </div>
-                    <div class="flex h-8 items-center">
-                      @!disquetes({ nota: review.registro.nota, tamanho: 18 })
-                    </div>
-                    <p class="font-serif text-[17px] break-words">
-                      <span class="whitespace-pre-line">{{ review.texto }}</span>
-                    </p>
-                    @if(review.registro.userId === auth.user.id)
-                      <div class="mt-2 flex flex-wrap items-center gap-4">
-                        @link({
-                          route: 'reviews.edit',
-                          routeParams: { id: review.registroId },
-                          class: 'il text-sm',
-                        })
-                          Editar
-                        @end
-                        @form({
-                          route: 'reviews.destroy',
-                          routeParams: { id: review.id },
-                          method: 'POST',
-                          class: 'inline-flex',
-                        })
-                          @!button({
-                            text: 'Excluir',
-                            type: 'submit',
-                            variant: 'secondary',
-                            size: 'sm',
-                            class: 'mb-0',
-                          })
-                        @end
-                      </div>
-                    @end
-                  </article>
-                </li>
+          <nav aria-label="Filtrar reviews" class="flex flex-wrap items-end gap-x-1.5">
+            @each(aba in abas.itens)
+              @if(abas.filtro === aba.chave)
+                <a href="{{ aba.url }}" aria-current="page" class="aba">
+                  {{ aba.rotulo }}
+                  <span class="font-mono">({{ aba.total }})</span>
+                </a>
+              @else
+                <a
+                  href="{{ aba.url }}"
+                  class="aba mb-0 border-b-2 bg-papel font-semibold text-apagado hover:text-tinta"
+                >
+                  {{ aba.rotulo }}
+                  <span class="font-mono">({{ aba.total }})</span>
+                </a>
               @end
-            </ul>
-          @else
-            <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
-          @end
+            @end
+          </nav>
+          <div class="box p-4 sm:p-6">
+            @if(reviews.length)
+              <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
+                @each(review in reviews)
+                  <li class="min-w-0">
+                    <article class="ficha h-full min-w-0">
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                        @link({
+                          route: 'perfis.show',
+                          routeParams: { id: review.registro.userId },
+                          class: 'font-bold hover:text-rosa',
+                        })
+                          {{ review.registro.user.nome }}
+                        @end
+
+                        <span class="font-mono text-sm text-apagado">
+                          {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
+                        </span>
+                      </div>
+                      <div class="flex h-8 items-center">
+                        @!disquetes({ nota: review.registro.nota, tamanho: 18 })
+                      </div>
+                      <p class="font-serif text-[17px] break-words">
+                        <span class="whitespace-pre-line">{{ review.texto }}</span>
+                      </p>
+                      @if(review.registro.userId === auth.user.id)
+                        <div class="mt-2 flex flex-wrap items-center gap-4">
+                          @link({
+                            route: 'reviews.edit',
+                            routeParams: { id: review.registroId },
+                            class: 'il text-sm',
+                          })
+                            Editar
+                          @end
+                          @form({
+                            route: 'reviews.destroy',
+                            routeParams: { id: review.id },
+                            method: 'POST',
+                            class: 'inline-flex',
+                          })
+                            @!button({
+                              text: 'Excluir',
+                              type: 'submit',
+                              variant: 'secondary',
+                              size: 'sm',
+                              class: 'mb-0',
+                            })
+                          @end
+                        </div>
+                      @end
+                    </article>
+                  </li>
+                @end
+              </ul>
+            @elseif(abas.filtro === 'amigos' && !abas.segueAlguem)
+              <p class="text-apagado">
+                Você ainda não segue ninguém, então esta aba fica vazia.
+                <a href="{{ abas.todas.url }}" class="il">Veja quem escreveu na aba Todas</a>
+                e siga pelo perfil de quem combinar com você.
+              </p>
+            @elseif(abas.filtro === 'amigos')
+              <p class="text-apagado">
+                Ninguém que você segue escreveu uma review deste vídeo ainda.
+              </p>
+            @else
+              <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
+            @end
+          </div>
         </section>
         {{-- Tags --}}
         <section class="mt-14">

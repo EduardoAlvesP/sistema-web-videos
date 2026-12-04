@@ -10,7 +10,7 @@ import SeguidorService from '#services/seguidor_service'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
 
 /**
- * Base de demonstração (T35): 4 contas, 4 canais, 10 vídeos REAIS do YouTube
+ * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
  * (player e capa funcionam), ~20 registros com um rewatch, 8 reviews,
  * watchlist, a vitrine completa do admin e follows (com dois pares de amigos).
  * Uso: `node ace db:seed`.
@@ -46,6 +46,8 @@ export default class DemoSeeder extends BaseSeeder {
         bio: 'Dev front-end. Vídeo de 100 segundos é meu café da manhã.',
       }),
       carla: await this.conta('carla@videoboxd.test', { nome: 'Carla Mendes' }),
+      // T17: conta nova, que ainda não segue ninguém (aba "De quem eu sigo" vazia)
+      davi: await this.conta('davi@videoboxd.test', { nome: 'Davi Rocha' }),
     }
 
     // Canais e vídeos reais, conferidos no oEmbed do YouTube.
@@ -158,6 +160,7 @@ export default class DemoSeeder extends BaseSeeder {
 
     // Follows (T15). Mútuos = "Amigos": admin <-> Ana e Ana <-> Carla.
     // Bruno segue admin e Ana sem ser seguido de volta; admin não segue Bruno nem Carla.
+    // Davi não segue ninguém (T17).
     const seguidores = new SeguidorService()
     const follows: Array<[keyof typeof contas, keyof typeof contas]> = [
       ['admin', 'ana'],

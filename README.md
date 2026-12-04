@@ -22,7 +22,7 @@ Para gravar a apresentação sem cadastrar nada na mão:
 ```bash
 docker compose up -d          # Postgres
 node ace migration:run        # tabelas
-node ace db:seed              # 4 contas, 10 vídeos reais do YouTube, registros, reviews, watchlist e vitrine
+node ace db:seed              # 5 contas, 10 vídeos reais do YouTube, registros, reviews, watchlist e vitrine
 npm run dev                   # http://localhost:3333
 ```
 
@@ -32,6 +32,7 @@ npm run dev                   # http://localhost:3333
 | `ana@videoboxd.test` | usuário | `12345678` |
 | `bruno@videoboxd.test` | usuário | `12345678` |
 | `carla@videoboxd.test` | usuário | `12345678` |
+| `davi@videoboxd.test` | usuário (não segue ninguém) | `12345678` |
 
 - Rodar `db:seed` de novo não duplica nada.
 - O seeder só roda em `development` e `testing`; com `NODE_ENV=production` ele é ignorado.
