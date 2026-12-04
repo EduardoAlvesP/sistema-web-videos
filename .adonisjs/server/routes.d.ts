@@ -22,6 +22,10 @@ export type ScannedRoutes = {
     'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'perfis.update': { paramsTuple?: []; params?: {} }
     'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -42,6 +46,8 @@ export type ScannedRoutes = {
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
     'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
@@ -57,6 +63,8 @@ export type ScannedRoutes = {
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
     'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
@@ -68,6 +76,7 @@ export type ScannedRoutes = {
     'videos.store': { paramsTuple?: []; params?: {} }
     'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
@@ -76,6 +85,7 @@ export type ScannedRoutes = {
     'videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'seguidores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {

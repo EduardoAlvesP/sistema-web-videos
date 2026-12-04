@@ -79,7 +79,7 @@ test.group('Perfil: visualizar (T14)', (group) => {
     conferirDado(html, 'Fichas escritas', '1')
     resposta.assertTextIncludes('4,5')
     resposta.assertTextIncludes('3 no total') // assistidos
-    assert.match(html, /<span[^>]*>1<\/span>\s*<span[^>]*>\s*seguidor\s*<\/span>/)
+    assert.match(html, /<span[^>]*>\s*1\s*<\/span>\s*<span[^>]*>\s*seguidor\s*<\/span>/)
     resposta.assertTextIncludes('Editar perfil')
   })
 

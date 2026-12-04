@@ -2,6 +2,7 @@ import Registro from '#models/registro'
 import Review from '#models/review'
 import User from '#models/user'
 import Video from '#models/video'
+import SeguidorService from '#services/seguidor_service'
 import { perfilValidator } from '#validators/perfil'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
@@ -81,6 +82,11 @@ export default class PerfisController {
       media: n.media === null ? null : Number(n.media),
     }
 
+    // T15: no perfil de outra pessoa, se eu sigo, se ela me segue e se somos amigos
+    const euId = auth.getUserOrFail().id
+    const ehMeu = perfil.id === euId
+    const relacao = ehMeu ? null : await new SeguidorService().relacao(euId, perfil.id)
+
     return view.render('pages/perfis/show', {
       perfil,
       favoritos,
@@ -88,7 +94,8 @@ export default class PerfisController {
       assistidos,
       reviews,
       contagens,
-      ehMeu: perfil.id === auth.getUserOrFail().id,
+      ehMeu,
+      relacao,
     })
   }
 
