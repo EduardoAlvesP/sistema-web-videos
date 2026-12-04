@@ -1,0 +1,25 @@
+{{--
+  Tecla de seguir (T15): "Seguir" (primary) ou, se já sigo, "Deixar de seguir" (secondary).
+  Props: pessoa (User), sigo (boolean), size ('sm' nas listas), voltar (caminho da lista, opcional).
+--}}
+@let(pessoa = $props.get('pessoa'))
+@let(sigo = $props.get('sigo'))
+@let(voltar = $props.get('voltar'))
+@form({
+  route: sigo ? 'seguidores.destroy' : 'seguidores.store',
+  routeParams: { id: pessoa.id },
+  method: 'POST',
+  class: 'inline-flex',
+})
+  @if(voltar)
+    <input type="hidden" name="voltar" value="{{ voltar }}" />
+  @end
+  @!button({
+    text: sigo ? 'Deixar de seguir' : 'Seguir',
+    type: 'submit',
+    variant: sigo ? 'secondary' : 'primary',
+    size: $props.get('size'),
+    class: 'mb-0',
+    'aria-label': sigo ? `Deixar de seguir ${pessoa.nome}` : `Seguir ${pessoa.nome}`,
+  })
+@end

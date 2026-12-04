@@ -74,7 +74,7 @@ export default class VideosController {
   /**
    * Detalhe do vídeo (T08): player embed + metadados. Inexistente -> 404.
    */
-  async show({ params, view, auth }: HttpContext) {
+  async show({ params, request, view, auth }: HttpContext) {
     const video = await Video.query()
       .where('id', params.id)
       .preload('canal')
@@ -92,10 +92,23 @@ export default class VideosController {
       .orderBy('id', 'desc')
       .preload('review')
 
-    // T13: reviews de todos os usuários do vídeo, mais recentes primeiro
-    // (filtro amigos/todos fica para a T17)
+    // T17: ?reviews=amigos filtra; ausente ou inválido -> todas
+    const filtro: FiltroReviews = request.input('reviews') === 'amigos' ? 'amigos' : 'todas'
+
+    /**
+     * "Amigos" neste filtro = quem o usuário logado SEGUE (follow de mão única).
+     * Diferente da etiqueta "Amigos" do perfil (T15), que exige follow mútuo.
+     * A própria review nunca entra aqui: ninguém segue a si mesmo (check no banco).
+     * Subconsulta (não lista em memória): o banco resolve tudo numa consulta só.
+     */
+    const seguidos = db.from('seguidores').select('seguido_id').where('seguidor_id', userId)
+
+    // T13/T17: reviews do vídeo, mais recentes primeiro; autor via preload (sem N+1)
     const reviews = await Review.query()
-      .whereHas('registro', (q) => q.where('video_id', video.id))
+      .whereHas('registro', (q) => {
+        q.where('video_id', video.id)
+        if (filtro === 'amigos') q.whereIn('user_id', seguidos)
+      })
       .preload('registro', (q) => q.preload('user'))
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
@@ -108,6 +121,48 @@ export default class VideosController {
       .firstOrFail()
     const totalNotas = Number(media.$extras.total)
     const notaMedia = totalNotas ? Number(media.$extras.media).toFixed(1).replace('.', ',') : null
+
+    // T17: contagem das duas abas, média do círculo e se segue alguém, numa ida ao banco
+    const {
+      rows: [c],
+    } = await db.rawQuery(
+      `with seguidos as (select seguido_id from seguidores where seguidor_id = :user)
+      select
+        (select count(*) from reviews r join registros g on g.id = r.registro_id
+          where g.video_id = :video) as reviews_todas,
+        (select count(*) from reviews r join registros g on g.id = r.registro_id
+          where g.video_id = :video and g.user_id in (select seguido_id from seguidos)) as reviews_amigos,
+        (select avg(nota) from registros where video_id = :video and nota is not null
+          and user_id in (select seguido_id from seguidos)) as media_circulo,
+        (select count(nota) from registros where video_id = :video
+          and user_id in (select seguido_id from seguidos)) as notas_circulo,
+        exists (select 1 from seguidos) as segue_alguem`,
+      { user: userId, video: video.id }
+    )
+    const circulo = {
+      total: Number(c.notas_circulo),
+      media: c.media_circulo === null ? null : Number(c.media_circulo),
+    }
+    const qs = request.qs()
+    const abas = {
+      filtro,
+      segueAlguem: Boolean(c.segue_alguem),
+      todas: { total: Number(c.reviews_todas), url: urlDaAba(video.id, qs, 'todas') },
+      itens: [
+        {
+          chave: 'todas',
+          rotulo: 'Todas',
+          total: Number(c.reviews_todas),
+          url: urlDaAba(video.id, qs, 'todas'),
+        },
+        {
+          chave: 'amigos',
+          rotulo: 'De quem eu sigo',
+          total: Number(c.reviews_amigos),
+          url: urlDaAba(video.id, qs, 'amigos'),
+        },
+      ],
+    }
 
     // T12: o vídeo está na watchlist do usuário? (uma consulta só, pela PK)
     const naLista = !!(await db
@@ -140,8 +195,10 @@ export default class VideosController {
       ehFavorito,
       meusRegistros,
       reviews,
+      abas,
       notaMedia,
       totalNotas,
+      circulo,
       hoje: DateTime.now().toISODate(),
     })
   }
@@ -173,4 +230,22 @@ export default class VideosController {
     }
     return response.redirect().withQs(false).toRoute('videos.index')
   }
+}
+
+type FiltroReviews = 'todas' | 'amigos'
+
+/**
+ * URL de uma aba de reviews (T17): mantém os outros parâmetros da query string
+ * e troca só `reviews` ("todas" é o padrão, então sai da URL). Âncora #reviews
+ * para o navegador voltar direto às fichas.
+ */
+function urlDaAba(videoId: number, qs: Record<string, unknown>, aba: FiltroReviews) {
+  const params = new URLSearchParams()
+  for (const [chave, valor] of Object.entries(qs)) {
+    if (chave === 'reviews' || valor === undefined || valor === null) continue
+    for (const v of Array.isArray(valor) ? valor : [valor]) params.append(chave, String(v))
+  }
+  if (aba === 'amigos') params.set('reviews', 'amigos')
+  const query = params.toString()
+  return `/videos/${videoId}${query ? `?${query}` : ''}#reviews`
 }

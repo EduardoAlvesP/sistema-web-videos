@@ -1,0 +1,123 @@
+{{--
+  Seguidores e seguindo (T15): uma view só, muda o título.
+  Dados: perfil (User), tipo ('seguidores' | 'seguindo'), pessoas (paginador),
+  sigo (Set de ids que o logado segue), euId, voltar (caminho desta página).
+--}}
+@let(primeiroNome = perfil.nome.split(' ')[0])
+@let(titulo =
+  tipo === 'seguidores' ? `Quem segue ${primeiroNome}` : `Quem ${primeiroNome} segue`)
+@layouts.app({ title: titulo })
+  <div class="page max-w-[880px]">
+    <div class="flex min-w-0 flex-col">
+      <span class="aba">{{ perfil.nome }}</span>
+      <div class="box min-w-0 p-5 sm:p-7">
+        <h1 class="font-display text-[28px] leading-tight break-words sm:text-[32px]">
+          {{ titulo }}
+        </h1>
+        <nav aria-label="Seguidores e seguindo" class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          @link({ route: 'perfis.show', routeParams: { id: perfil.id }, class: 'il' })
+            Voltar ao perfil
+          @end
+          @if(tipo === 'seguidores')
+            @link({
+              route: 'seguidores.seguindo',
+              routeParams: { id: perfil.id },
+              class: 'il',
+            })
+              {{ `Quem ${primeiroNome} segue` }}
+            @end
+          @else
+            @link({
+              route: 'seguidores.index',
+              routeParams: { id: perfil.id },
+              class: 'il',
+            })
+              {{ `Quem segue ${primeiroNome}` }}
+            @end
+          @end
+        </nav>
+        @if(pessoas.length)
+          <ul class="mt-6 border-t-2 border-tinta">
+            @each(pessoa in pessoas)
+              <li class="flex min-w-0 items-center gap-4 border-b border-lilas py-3">
+                @if(pessoa.foto)
+                  <img
+                    src="{{ pessoa.foto }}"
+                    alt=""
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="h-12 w-12 shrink-0 border-2 border-tinta bg-vinho object-cover"
+                  />
+                @else
+                  @!avatar({
+                    initials: pessoa.initials,
+                    'aria-hidden': 'true',
+                    class:
+                      'flex h-12 w-12 shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-display text-lg text-papel',
+                  })
+                @end
+
+                <div class="min-w-0 flex-1">
+                  @link({
+                    route: 'perfis.show',
+                    routeParams: { id: pessoa.id },
+                    class: 'block truncate font-bold hover:text-rosa',
+                  })
+                    {{ pessoa.nome }}
+                  @end
+                  @if(pessoa.bio)
+                    <p class="truncate text-sm text-apagado">{{ pessoa.bio }}</p>
+                  @end
+                </div>
+                @if(pessoa.id === euId)
+                  <span class="shrink-0 font-mono text-sm text-apagado">você</span>
+                @else
+                  <div class="shrink-0">
+                    @!perfil.seguir({
+                      pessoa,
+                      sigo: sigo.has(pessoa.id),
+                      size: 'sm',
+                      voltar,
+                    })
+                  </div>
+                @end
+              </li>
+            @end
+          </ul>
+        @else
+          <p class="mt-6 text-apagado">
+            {{
+              tipo === 'seguidores'
+                ? `Ninguém segue ${primeiroNome} ainda.`
+                : `${primeiroNome} ainda não segue ninguém.`
+            }}
+          </p>
+        @end
+      </div>
+    </div>
+    @if(pessoas.hasPages)
+      <nav aria-label="Paginação" class="mt-8 flex flex-wrap items-center gap-4">
+        @if(pessoas.currentPage > 1)
+          @link({
+            href: pessoas.getPreviousPageUrl(),
+            class: 'btn btn--secondary btn--sm',
+          })
+            Anterior
+          @end
+        @end
+
+        <span class="font-mono text-sm">
+          Página
+          {{ pessoas.currentPage }}
+          de
+          {{ pessoas.lastPage }}
+        </span>
+        @if(pessoas.hasMorePages)
+          @link({ href: pessoas.getNextPageUrl(), class: 'btn btn--secondary btn--sm' })
+            Próxima
+          @end
+        @end
+      </nav>
+    @end
+  </div>
+@end

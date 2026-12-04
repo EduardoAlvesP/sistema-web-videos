@@ -13,6 +13,7 @@ export const controllers = {
   Perfis: () => import('#controllers/perfis_controller'),
   Registros: () => import('#controllers/registros_controller'),
   Reviews: () => import('#controllers/reviews_controller'),
+  Seguidores: () => import('#controllers/seguidores_controller'),
   Session: () => import('#controllers/session_controller'),
   Videos: () => import('#controllers/videos_controller'),
   Watchlist: () => import('#controllers/watchlist_controller'),

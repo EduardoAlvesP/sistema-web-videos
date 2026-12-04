@@ -6,12 +6,14 @@ import Review from '#models/review'
 import User from '#models/user'
 import Video from '#models/video'
 import FavoritoService from '#services/favorito_service'
+import SeguidorService from '#services/seguidor_service'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
 
 /**
- * Base de demonstração (T35): 4 contas, 4 canais, 10 vídeos REAIS do YouTube
+ * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
  * (player e capa funcionam), ~20 registros com um rewatch, 8 reviews,
- * watchlist e a vitrine completa do admin. Uso: `node ace db:seed`.
+ * watchlist, a vitrine completa do admin e follows (com dois pares de amigos).
+ * Uso: `node ace db:seed`.
  *
  * NÃO roda em produção: `environment` abaixo limita a development e testing
  * (o Lucid pula o seeder em qualquer outro NODE_ENV). Os testes não chamam
@@ -20,7 +22,8 @@ import { SENHA_PADRAO } from '#database/factories/user_factory'
  * Idempotente: rodar de novo não duplica. Contas, canais e vídeos usam
  * firstOrCreate pela chave natural (email, youtube_id); registros completam
  * só o que falta por (usuário, vídeo); review usa o registro_id; watchlist
- * usa sync sem detach; a vitrine é substituída pela mesma lista.
+ * usa sync sem detach; a vitrine é substituída pela mesma lista; follow
+ * repetido é ignorado.
  */
 export default class DemoSeeder extends BaseSeeder {
   static environment = ['development', 'testing']
@@ -43,6 +46,8 @@ export default class DemoSeeder extends BaseSeeder {
         bio: 'Dev front-end. Vídeo de 100 segundos é meu café da manhã.',
       }),
       carla: await this.conta('carla@videoboxd.test', { nome: 'Carla Mendes' }),
+      // T17: conta nova, que ainda não segue ninguém (aba "De quem eu sigo" vazia)
+      davi: await this.conta('davi@videoboxd.test', { nome: 'Davi Rocha' }),
     }
 
     // Canais e vídeos reais, conferidos no oEmbed do YouTube.
@@ -152,6 +157,23 @@ export default class DemoSeeder extends BaseSeeder {
         (id) => v[id].id
       )
     )
+
+    // Follows (T15). Mútuos = "Amigos": admin <-> Ana e Ana <-> Carla.
+    // Bruno segue admin e Ana sem ser seguido de volta; admin não segue Bruno nem Carla.
+    // Davi não segue ninguém (T17).
+    const seguidores = new SeguidorService()
+    const follows: Array<[keyof typeof contas, keyof typeof contas]> = [
+      ['admin', 'ana'],
+      ['ana', 'admin'],
+      ['ana', 'carla'],
+      ['carla', 'ana'],
+      ['bruno', 'admin'],
+      ['bruno', 'ana'],
+      ['carla', 'bruno'],
+    ]
+    for (const [quem, segue] of follows) {
+      await seguidores.seguir(contas[quem].id, contas[segue].id)
+    }
 
     this.resumo(Object.values(contas))
   }

@@ -69,6 +69,22 @@ router
       .get('u/:id', [controllers.Perfis, 'show'])
       .where('id', router.matchers.number())
       .as('perfis.show')
+    router
+      .post('u/:id/seguir', [controllers.Seguidores, 'store'])
+      .where('id', router.matchers.number())
+      .as('seguidores.store')
+    router
+      .delete('u/:id/seguir', [controllers.Seguidores, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('seguidores.destroy')
+    router
+      .get('u/:id/seguidores', [controllers.Seguidores, 'index'])
+      .where('id', router.matchers.number())
+      .as('seguidores.index')
+    router
+      .get('u/:id/seguindo', [controllers.Seguidores, 'seguindo'])
+      .where('id', router.matchers.number())
+      .as('seguidores.seguindo')
     router.get('perfil/editar', [controllers.Perfis, 'edit']).as('perfis.edit')
     // PUT via method spoofing (mesmo padrão das exclusões com DELETE)
     router.put('perfil', [controllers.Perfis, 'update']).as('perfis.update')
