@@ -32,7 +32,7 @@ test.group('Watchlist (T12)', (group) => {
     const adicionar = await client.post(`/videos/${video.id}/lista`).withCsrfToken().redirects(0)
     adicionar.assertHeader('location', '/login')
     const remover = await client
-      .post(`/videos/${video.id}/lista/remover`)
+      .delete(`/videos/${video.id}/lista/remover`)
       .withCsrfToken()
       .redirects(0)
     remover.assertHeader('location', '/login')
@@ -51,6 +51,8 @@ test.group('Watchlist (T12)', (group) => {
 
     const detalhe = await client.get(`/videos/${video.id}`).loginAs(user)
     detalhe.assertTextIncludes('Remover da lista')
+    // DELETE via method spoofing: o form continua POST, com _method na action
+    detalhe.assertTextIncludes(`action="/videos/${video.id}/lista/remover?_method=DELETE"`)
   })
 
   test('adicionar duas vezes não duplica nem dá erro', async ({ client, assert }) => {
@@ -77,7 +79,7 @@ test.group('Watchlist (T12)', (group) => {
     await user.related('watchlist').attach([video.id])
 
     const doVideo = await client
-      .post(`/videos/${video.id}/lista/remover`)
+      .delete(`/videos/${video.id}/lista/remover`)
       .withCsrfToken()
       .loginAs(user)
       .redirects(0)
@@ -86,12 +88,28 @@ test.group('Watchlist (T12)', (group) => {
 
     await user.related('watchlist').attach([video.id])
     const daLista = await client
-      .post(`/videos/${video.id}/lista/remover`)
+      .delete(`/videos/${video.id}/lista/remover`)
       .form({ voltar: 'lista' })
       .withCsrfToken()
       .loginAs(user)
       .redirects(0)
     daLista.assertHeader('location', '/lista')
+    assert.lengthOf(await linhasDaLista(user.id), 0)
+  })
+
+  test('form do navegador (POST ?_method=DELETE) remove e não repassa _method', async ({
+    client,
+    assert,
+  }) => {
+    const { user, video } = await criarVideo()
+    await user.related('watchlist').attach([video.id])
+    const resposta = await client
+      .post(`/videos/${video.id}/lista/remover?_method=DELETE`)
+      .form({ voltar: 'lista' })
+      .withCsrfToken()
+      .loginAs(user)
+      .redirects(0)
+    resposta.assertHeader('location', '/lista')
     assert.lengthOf(await linhasDaLista(user.id), 0)
   })
 

@@ -105,7 +105,7 @@ test.group('Review: criar, editar e excluir (T13)', (group) => {
     const { user, video, registro } = await criarRegistro()
     const review = await Review.create({ registroId: registro.id, texto: 'Vou apagar' })
     const resposta = await client
-      .post(`/reviews/${review.id}/excluir`)
+      .delete(`/reviews/${review.id}/excluir`)
       .withCsrfToken()
       .loginAs(user)
       .redirects(0)
@@ -119,7 +119,7 @@ test.group('Review: criar, editar e excluir (T13)', (group) => {
     const outro = await User.create({ nome: 'Bia', email: 'bia@teste.com', password: 'senha12345' })
     const review = await Review.create({ registroId: registro.id, texto: 'Minha' })
     const resposta = await client
-      .post(`/reviews/${review.id}/excluir`)
+      .delete(`/reviews/${review.id}/excluir`)
       .withCsrfToken()
       .loginAs(outro)
     resposta.assertStatus(403)

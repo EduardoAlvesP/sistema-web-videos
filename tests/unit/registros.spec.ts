@@ -110,7 +110,7 @@ test.group('Marcar como assistido (T11)', (group) => {
       dataAssistido: DateTime.now(),
     })
     const resposta = await client
-      .post(`/registros/${registro.id}/excluir`)
+      .delete(`/registros/${registro.id}/excluir`)
       .withCsrfToken()
       .loginAs(user)
       .redirects(0)
@@ -127,7 +127,7 @@ test.group('Marcar como assistido (T11)', (group) => {
       dataAssistido: DateTime.now(),
     })
     const resposta = await client
-      .post(`/registros/${registro.id}/excluir`)
+      .delete(`/registros/${registro.id}/excluir`)
       .withCsrfToken()
       .loginAs(outro)
     resposta.assertStatus(403)

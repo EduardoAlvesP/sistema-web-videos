@@ -26,7 +26,7 @@ router
 router
   .group(() => {
     router.on('/dashboard').render('pages/dashboard').as('dashboard')
-    router.post('logout', [controllers.Session, 'destroy'])
+    router.delete('logout', [controllers.Session, 'destroy'])
 
     router.get('videos', [controllers.Videos, 'index']).as('videos.index')
     router.get('videos/novo', [controllers.Videos, 'create']).as('videos.create')
@@ -41,7 +41,7 @@ router
       .where('id', router.matchers.number())
       .as('registros.store')
     router
-      .post('registros/:id/excluir', [controllers.Registros, 'destroy'])
+      .delete('registros/:id/excluir', [controllers.Registros, 'destroy'])
       .where('id', router.matchers.number())
       .as('registros.destroy')
 
@@ -51,7 +51,7 @@ router
       .where('id', router.matchers.number())
       .as('watchlist.store')
     router
-      .post('videos/:id/lista/remover', [controllers.Watchlist, 'destroy'])
+      .delete('videos/:id/lista/remover', [controllers.Watchlist, 'destroy'])
       .where('id', router.matchers.number())
       .as('watchlist.destroy')
 
@@ -64,7 +64,7 @@ router
       .where('id', router.matchers.number())
       .as('reviews.store')
     router
-      .post('reviews/:id/excluir', [controllers.Reviews, 'destroy'])
+      .delete('reviews/:id/excluir', [controllers.Reviews, 'destroy'])
       .where('id', router.matchers.number())
       .as('reviews.destroy')
   })

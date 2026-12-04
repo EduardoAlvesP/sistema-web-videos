@@ -88,6 +88,18 @@ test.group('Login (T05)', (group) => {
     resposta.assertFlashMessage('error', 'E-mail ou senha incorretos')
   })
 
+  test('sair (DELETE /logout) encerra a sessão', async ({ client }) => {
+    const user = await User.create({
+      nome: 'João',
+      email: 'joao@teste.com',
+      password: 'senha12345',
+    })
+
+    const resposta = await client.delete('/logout').withCsrfToken().loginAs(user).redirects(0)
+    resposta.assertStatus(302)
+    resposta.assertHeader('location', '/login')
+  })
+
   test('dashboard sem login manda para o login', async ({ client }) => {
     const resposta = await client.get('/dashboard').redirects(0)
     resposta.assertStatus(302)

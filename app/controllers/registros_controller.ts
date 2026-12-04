@@ -55,6 +55,7 @@ export default class RegistrosController {
 
     await registro.delete()
     session.flash('success', 'Registro removido.')
-    return response.redirect().toRoute('videos.show', { id: registro.videoId })
+    // DELETE chega com ?_method=DELETE; sem withQs(false) o forwardQueryString levaria isso adiante
+    return response.redirect().withQs(false).toRoute('videos.show', { id: registro.videoId })
   }
 }

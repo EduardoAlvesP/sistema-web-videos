@@ -48,9 +48,10 @@ export default class WatchlistController {
     await auth.getUserOrFail().related('watchlist').detach([video.id])
 
     session.flash('success', 'Removido da sua lista.')
+    // DELETE chega com ?_method=DELETE; sem withQs(false) o forwardQueryString levaria isso adiante
     if (request.input('voltar') === 'lista') {
-      return response.redirect().toRoute('watchlist.index')
+      return response.redirect().withQs(false).toRoute('watchlist.index')
     }
-    return response.redirect().toRoute('videos.show', { id: video.id })
+    return response.redirect().withQs(false).toRoute('videos.show', { id: video.id })
   }
 }

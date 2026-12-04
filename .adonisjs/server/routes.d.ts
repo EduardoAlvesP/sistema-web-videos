@@ -55,13 +55,15 @@ export type ScannedRoutes = {
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
-    'session.destroy': { paramsTuple?: []; params?: {} }
     'videos.store': { paramsTuple?: []; params?: {} }
     'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  DELETE: {
+    'session.destroy': { paramsTuple?: []; params?: {} }
+    'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

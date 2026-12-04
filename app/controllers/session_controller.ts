@@ -38,6 +38,7 @@ export default class SessionController {
    */
   async destroy({ auth, response }: HttpContext) {
     await auth.use('web').logout()
-    response.redirect().toRoute('session.create')
+    // DELETE chega com ?_method=DELETE; sem withQs(false) o forwardQueryString levaria isso adiante
+    response.redirect().withQs(false).toRoute('session.create')
   }
 }

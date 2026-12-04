@@ -69,6 +69,7 @@ export default class ReviewsController {
 
     await review.delete()
     session.flash('success', 'Review excluída.')
-    return response.redirect().toRoute('videos.show', { id: review.registro.videoId })
+    // DELETE chega com ?_method=DELETE; sem withQs(false) o forwardQueryString levaria isso adiante
+    return response.redirect().withQs(false).toRoute('videos.show', { id: review.registro.videoId })
   }
 }
