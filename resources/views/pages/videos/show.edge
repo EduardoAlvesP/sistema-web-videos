@@ -1,8 +1,15 @@
 @layouts.app({ title: video.titulo })
   <div class="page">
-    <div class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+    {{--
+      Desktop: player e reviews/tags na coluna da esquerda; dados e registro na direita,
+      ocupando as duas linhas (sem buraco embaixo do player). A 2ª linha é 1fr para
+      absorver a sobra da coluna da direita. Celular: player, dados/registro, reviews.
+    --}}
+    <div
+      class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]"
+    >
       {{-- Coluna do player --}}
-      <div class="flex min-w-0 flex-col">
+      <div class="flex min-w-0 flex-col lg:col-start-1 lg:row-start-1">
         <span class="aba">{{ video.canal ? video.canal.nome : '—' }}</span>
         <div class="box p-3.5">
           <div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
@@ -34,7 +41,7 @@
         </p>
       </div>
       {{-- Coluna de dados e registro --}}
-      <div class="flex min-w-0 flex-col gap-6">
+      <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <h1 class="font-display text-[32px] leading-[1.1] break-words">{{ video.titulo }}</h1>
 
         <section aria-label="Dados do vídeo">
@@ -183,76 +190,78 @@
           </section>
         @end
       </div>
+      <div class="min-w-0 lg:col-start-1 lg:row-start-2">
+        {{-- Reviews --}}
+        <section class="mt-6 lg:mt-4">
+          <h2 class="mb-7 border-b-2 border-tinta pb-3 font-display text-[28px] leading-tight">
+            Fichas de review
+          </h2>
+          @if(reviews.length)
+            <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
+              @each(review in reviews)
+                <li class="min-w-0">
+                  <article class="ficha h-full min-w-0">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <strong>{{ review.registro.user.nome }}</strong>
+                      <span class="font-mono text-sm text-apagado">
+                        {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
+                      </span>
+                    </div>
+                    <div class="flex h-8 items-center">
+                      @!disquetes({ nota: review.registro.nota, tamanho: 18 })
+                    </div>
+                    <p class="font-serif text-[17px] break-words">
+                      <span class="whitespace-pre-line">{{ review.texto }}</span>
+                    </p>
+                    @if(review.registro.userId === auth.user.id)
+                      <div class="mt-2 flex flex-wrap items-center gap-4">
+                        @link({
+                          route: 'reviews.edit',
+                          routeParams: { id: review.registroId },
+                          class: 'il text-sm',
+                        })
+                          Editar
+                        @end
+                        @form({
+                          route: 'reviews.destroy',
+                          routeParams: { id: review.id },
+                          method: 'POST',
+                          class: 'inline-flex',
+                        })
+                          @!button({
+                            text: 'Excluir',
+                            type: 'submit',
+                            variant: 'secondary',
+                            size: 'sm',
+                            class: 'mb-0',
+                          })
+                        @end
+                      </div>
+                    @end
+                  </article>
+                </li>
+              @end
+            </ul>
+          @else
+            <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
+          @end
+        </section>
+        {{-- Tags --}}
+        <section class="mt-14">
+          <h2 class="mb-4 font-display text-xl">Tags</h2>
+          @if(video.tags.length)
+            <ul class="flex flex-wrap gap-2.5">
+              @each(tag in video.tags)
+                <li class="border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm">
+                  {{ tag.nome }}
+                </li>
+              @end
+            </ul>
+          @else
+            <p class="text-apagado">Em breve</p>
+          @end
+        </section>
+      </div>
     </div>
-    {{-- Reviews --}}
-    <section class="mt-14">
-      <h2 class="mb-7 border-b-2 border-tinta pb-3 font-display text-[28px] leading-tight">
-        Fichas de review
-      </h2>
-      @if(reviews.length)
-        <ul class="grid gap-7 md:grid-cols-2">
-          @each(review in reviews)
-            <li class="min-w-0">
-              <article class="ficha h-full min-w-0">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <strong>{{ review.registro.user.nome }}</strong>
-                  <span class="font-mono text-sm text-apagado">
-                    {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
-                  </span>
-                </div>
-                <div class="flex h-8 items-center">
-                  @!disquetes({ nota: review.registro.nota, tamanho: 18 })
-                </div>
-                <p class="font-serif text-[17px] break-words">
-                  <span class="whitespace-pre-line">{{ review.texto }}</span>
-                </p>
-                @if(review.registro.userId === auth.user.id)
-                  <div class="mt-2 flex flex-wrap items-center gap-4">
-                    @link({
-                      route: 'reviews.edit',
-                      routeParams: { id: review.registroId },
-                      class: 'il text-sm',
-                    })
-                      Editar
-                    @end
-                    @form({
-                      route: 'reviews.destroy',
-                      routeParams: { id: review.id },
-                      method: 'POST',
-                      class: 'inline-flex',
-                    })
-                      @!button({
-                        text: 'Excluir',
-                        type: 'submit',
-                        variant: 'secondary',
-                        size: 'sm',
-                        class: 'mb-0',
-                      })
-                    @end
-                  </div>
-                @end
-              </article>
-            </li>
-          @end
-        </ul>
-      @else
-        <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
-      @end
-    </section>
-    {{-- Tags --}}
-    <section class="mt-14">
-      <h2 class="mb-4 font-display text-xl">Tags</h2>
-      @if(video.tags.length)
-        <ul class="flex flex-wrap gap-2.5">
-          @each(tag in video.tags)
-            <li class="border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm">
-              {{ tag.nome }}
-            </li>
-          @end
-        </ul>
-      @else
-        <p class="text-apagado">Em breve</p>
-      @end
-    </section>
   </div>
 @end
