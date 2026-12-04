@@ -40,6 +40,7 @@ Tamanhos: P = 1,5 dia-pessoa · M = 4 · P/M = 2,75. Sprint = 2 semanas = 10 dia
 | T32 | 8      | Release   | Testes finais, performance e release                  | M    | Todas                                   | A fazer   | Fecha o projeto                                                                                                           |
 | T33 | 8      | Fase 2    | Ranking por tag/categoria                             | M    | Tags livres; Categoria oficial; Reviews | A fazer   | Nota média agregada                                                                                                       |
 | T34 | 2      | Fase 1    | Remover vídeo do acervo                               | P    | Enviar vídeo; Detalhar vídeo            | Concluído | Item obrigatório da entrega. Admin sempre; quem publicou só enquanto ninguém mais registrou; dependentes saem por CASCADE |
+| T35 | 2      | Fase 1    | Factories e seeds de demonstração                     | P    | Marcar como assistido; Review           | Concluído | Extra "Factorys e Seeds". `node ace db:seed`; idempotente; não roda em produção                                           |
 
 ## Dependências entre os dois devs
 

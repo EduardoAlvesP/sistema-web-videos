@@ -15,6 +15,30 @@ node ace migration:run        # cria todas as tabelas
 npm run dev
 ```
 
+## Base de demonstração (seeds)
+
+Para gravar a apresentação sem cadastrar nada na mão:
+
+```bash
+docker compose up -d          # Postgres
+node ace migration:run        # tabelas
+node ace db:seed              # 4 contas, 10 vídeos reais do YouTube, registros, reviews, watchlist e vitrine
+npm run dev                   # http://localhost:3333
+```
+
+| Conta | Papel | Senha |
+|---|---|---|
+| `admin@videoboxd.test` | admin | `12345678` |
+| `ana@videoboxd.test` | usuário | `12345678` |
+| `bruno@videoboxd.test` | usuário | `12345678` |
+| `carla@videoboxd.test` | usuário | `12345678` |
+
+- Rodar `db:seed` de novo não duplica nada.
+- O seeder só roda em `development` e `testing`; com `NODE_ENV=production` ele é ignorado.
+- Para recomeçar do zero: `node ace migration:fresh --seed`.
+- Factories para testes ficam em `database/factories/`, por exemplo
+  `UserFactory.apply('admin').create()` ou `RegistroFactory.with('review').create()`.
+
 ## O banco é versionado por migrations (não por .sql)
 
 O Docker só entrega um Postgres **vazio**. Quem cria as tabelas são as migrations em
