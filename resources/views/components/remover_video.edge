@@ -1,0 +1,63 @@
+{{--
+  Remover vídeo do acervo (T34) com confirmação na própria página (Alpine, não
+  window.confirm). Mostra quanto some junto antes de apagar.
+  Props: video, registros, reviews (contagens), texto (da tecla), size ('sm' opcional),
+  voltar ('admin' volta para o BO depois de remover).
+--}}
+@let(video = $props.get('video'))
+@let(registros = $props.get('registros') ?? 0)
+@let(reviews = $props.get('reviews') ?? 0)
+@let(size = $props.get('size'))
+@let(junto =
+  registros || reviews
+    ? `Isso apaga junto ${registros} ${registros === 1 ? 'registro' : 'registros'} e ${reviews} ${reviews === 1 ? 'review' : 'reviews'}.`
+    : 'Nenhum registro ou review será apagado junto.')
+
+<div x-data="{ confirmando: false }" class="{{ $props.get('class') ?? '' }}">
+  <div x-show="!confirmando">
+    @!button({
+      text: $props.get('texto') ?? 'Remover do acervo',
+      type: 'button',
+      variant: 'secondary',
+      size,
+      class: 'mb-0 text-erro',
+      'x-on:click': 'confirmando = true; $nextTick(() => $refs.cancelar.focus())',
+      'aria-haspopup': 'true',
+    })
+  </div>
+  <div
+    x-show="confirmando"
+    x-cloak
+    role="alertdialog"
+    aria-labelledby="remover-{{ video.id }}-titulo"
+    aria-describedby="remover-{{ video.id }}-texto"
+    class="border-2 border-erro bg-white p-4"
+  >
+    <p id="remover-{{ video.id }}-titulo" class="font-bold">Remover este vídeo do acervo?</p>
+    <p id="remover-{{ video.id }}-texto" class="mt-1 text-sm text-apagado">
+      {{ `${junto} Não dá para desfazer.` }}
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3">
+      @!button({
+        text: 'Cancelar',
+        type: 'button',
+        variant: 'secondary',
+        size: 'sm',
+        class: 'mb-0',
+        'x-ref': 'cancelar',
+        'x-on:click': 'confirmando = false',
+      })
+      @form({ route: 'videos.destroy', routeParams: { id: video.id }, method: 'POST' })
+        @if($props.get('voltar'))
+          <input type="hidden" name="voltar" value="{{ $props.get('voltar') }}" />
+        @end
+        @!button({
+          text: 'Remover mesmo assim',
+          type: 'submit',
+          size: 'sm',
+          class: 'mb-0',
+        })
+      @end
+    </div>
+  </div>
+</div>

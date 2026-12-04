@@ -189,6 +189,18 @@
             </ul>
           </section>
         @end
+        {{-- T34: remover do acervo (regra em podeRemover, no video_service) --}}
+        @if(remocao.pode)
+          <section aria-label="Remover do acervo">
+            @!removerVideo({
+              video,
+              registros: remocao.registros,
+              reviews: remocao.reviews,
+            })
+          </section>
+        @elseif(remocao.ehAutor)
+          <p class="text-sm text-apagado">{{ remocao.motivo.mensagem }}</p>
+        @end
       </div>
       <div class="min-w-0 lg:col-start-1 lg:row-start-2">
         {{-- Reviews --}}

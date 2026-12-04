@@ -41,6 +41,10 @@ router
       .get('videos/:id', [controllers.Videos, 'show'])
       .where('id', router.matchers.number())
       .as('videos.show')
+    router
+      .delete('videos/:id', [controllers.Videos, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('videos.destroy')
 
     router
       .post('videos/:id/registros', [controllers.Registros, 'store'])
