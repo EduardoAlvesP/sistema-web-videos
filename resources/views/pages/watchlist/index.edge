@@ -1,0 +1,74 @@
+@layouts.app({ title: 'Minha lista' })
+  <div class="page">
+    <div class="flex min-w-0 flex-col">
+      <span class="aba">Minha lista</span>
+      <div class="box p-5 sm:p-7">
+        <h1 class="font-display text-[28px] leading-tight sm:text-[32px]">Assistir depois</h1>
+        <p class="mt-2 font-mono text-sm text-apagado">
+          {{ `${itens.length} ${itens.length === 1 ? 'vídeo' : 'vídeos'}` }}
+        </p>
+        @if(itens.length)
+          <ul class="mt-6 grid gap-7 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
+            @each(item in itens)
+              <li class="min-w-0">
+                <article class="box flex h-full min-w-0 flex-col">
+                  @link({
+                    route: 'videos.show',
+                    routeParams: { id: item.video.id },
+                    class: 'group flex flex-1 flex-col',
+                  })
+                    <img
+                      src="{{ item.video.capa }}"
+                      alt="Capa do vídeo {{ item.video.titulo }}"
+                      loading="lazy"
+                      class="aspect-video w-full border-b-2 border-tinta bg-tinta object-cover"
+                    />
+
+                    <div class="flex flex-col gap-1 p-4 pb-2">
+                      <h2 class="font-bold leading-snug break-words group-hover:text-rosa">
+                        {{ item.video.titulo }}
+                      </h2>
+                      <span class="text-sm text-apagado">
+                        {{ item.video.canal ? item.video.canal.nome : '—' }}
+                      </span>
+                    </div>
+                  @end
+
+                  <div class="flex flex-wrap items-center justify-between gap-3 px-4 pb-4">
+                    <span class="font-mono text-sm text-apagado">
+                      {{ `na lista desde ${item.adicionadoEm.toFormat('dd/MM/yyyy')}` }}
+                    </span>
+                    @form({
+                      route: 'watchlist.destroy',
+                      routeParams: { id: item.video.id },
+                      method: 'POST',
+                      class: 'inline-flex',
+                    })
+                      <input type="hidden" name="voltar" value="lista" />
+                      @!button({
+                        text: 'Remover',
+                        type: 'submit',
+                        variant: 'secondary',
+                        size: 'sm',
+                        class: 'mb-0',
+                      })
+                    @end
+                  </div>
+                </article>
+              </li>
+            @end
+          </ul>
+        @else
+          <p class="mt-6 text-apagado">
+            <span>Sua lista está vazia. Escolha algo em</span>
+            @link({ route: 'videos.index', class: 'il' })
+              Vídeos
+            @end
+
+            <span>e clique em "Assistir depois".</span>
+          </p>
+        @end
+      </div>
+    </div>
+  </div>
+@end

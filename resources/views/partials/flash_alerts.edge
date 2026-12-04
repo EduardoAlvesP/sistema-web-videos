@@ -4,6 +4,12 @@
       @!alert.title({ text: flashMessages.get('error') })
     @end
   @end
+  {{-- 429 do rate limit: a tela é renderizada direto (sem redirect), então não há flash --}}
+  @if(erroLimite)
+    @alert.root({ variant: 'destructive', autoDismiss: true })
+      @!alert.title({ text: erroLimite })
+    @end
+  @end
   @if(flashMessages?.has('success'))
     @alert.root({ variant: 'success', autoDismiss: true })
       @!alert.title({ text: flashMessages.get('success') })

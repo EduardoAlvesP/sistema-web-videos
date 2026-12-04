@@ -1,0 +1,157 @@
+@layouts.app({ title: 'Editar perfil' })
+  @let(errosVitrine = Object.entries(flashMessages.get('inputErrorsBag', {})).filter(
+    ([campo]) => campo === 'videos' || campo.startsWith('videos.'),
+  ))
+  @let(vitrineAntiga = old('videos'))
+  <div class="page max-w-[960px] gap-12">
+    {{-- Ficha: nome, bio e foto, com a prévia do crachá ao lado --}}
+    <section
+      aria-labelledby="editar-titulo"
+      class="grid items-start gap-x-10 gap-y-8 md:grid-cols-[minmax(0,1fr)_260px]"
+      x-data="{ nome: '', foto: '', fotoOk: true }"
+    >
+      <div class="flex min-w-0 flex-col">
+        <span class="aba">Editar ficha</span>
+        <div class="box p-5 sm:p-7">
+          <h1 id="editar-titulo" class="font-display text-[26px] leading-tight sm:text-[30px]">
+            Editar perfil
+          </h1>
+          @form({
+            route: 'perfis.update',
+            method: 'POST',
+            class: 'mt-6 flex flex-col gap-5',
+          })
+            @field.root({ name: 'nome' })
+              @!field.label({ text: 'Nome' })
+              @!input.control({
+                value: user.nome,
+                autocomplete: 'name',
+                maxlength: 80,
+                'x-init': 'nome = $el.value',
+                'x-on:input': 'nome = $el.value',
+              })
+              @!field.error()
+            @end
+            @field.root({ name: 'bio' })
+              @!field.label({ text: 'Bio (opcional)' })
+              @!textarea.control({ rows: 4, maxlength: 280, value: user.bio ?? '' })
+              <p class="field__hint">Até 280 caracteres.</p>
+              @!field.error()
+            @end
+            @field.root({ name: 'foto' })
+              @!field.label({ text: 'Foto (URL, opcional)' })
+              @!input.control({
+                type: 'url',
+                value: user.foto ?? '',
+                placeholder: 'https://…',
+                'x-init': 'foto = $el.value',
+                'x-on:input': 'foto = $el.value; fotoOk = true',
+              })
+              <p class="field__hint">Endereço de uma imagem começando com https://</p>
+              @!field.error()
+            @end
+
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+              @!button({ text: 'Salvar', type: 'submit', class: 'mb-0' })
+              @link({ route: 'perfis.show', routeParams: { id: user.id }, class: 'il' })
+                Voltar ao perfil
+              @end
+            </div>
+          @end
+        </div>
+      </div>
+      {{-- Prévia do crachá (Alpine): atualiza enquanto digita --}}
+      <aside aria-label="Prévia do crachá" class="flex flex-col md:pt-[42px]">
+        <p class="mb-3 text-sm font-bold text-apagado">Prévia do crachá</p>
+        <div class="box flex flex-col items-center gap-4 p-5 text-center">
+          <img
+            x-show="foto.startsWith('https://') && fotoOk"
+            x-bind:src="foto.startsWith('https://') ? foto : ''"
+            x-on:error="fotoOk = false"
+            alt="Prévia da foto"
+            referrerpolicy="no-referrer"
+            class="h-[184px] w-[152px] border-2 border-tinta bg-vinho object-cover"
+            x-cloak
+          />
+          <span
+            x-show="!(foto.startsWith('https://') && fotoOk)"
+            x-text="(nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('') || '?').toUpperCase()"
+            aria-hidden="true"
+            class="flex h-[184px] w-[152px] items-center justify-center border-2 border-tinta bg-vinho font-display text-5xl text-papel"
+          >
+            {{ user.initials }}
+          </span>
+          <p
+            class="w-full font-display text-xl leading-tight break-words"
+            x-text="nome.trim() || 'Seu nome'"
+          >
+            {{ user.nome }}
+          </p>
+          <p class="font-mono text-sm tracking-wider text-apagado">
+            {{ `MATRÍCULA ${String(user.id).padStart(4, '0')}` }}
+          </p>
+        </div>
+      </aside>
+    </section>
+    {{-- Vitrine: 5 selects na ordem da prateleira --}}
+    <section id="vitrine" aria-labelledby="vitrine-editar-titulo" class="flex min-w-0 flex-col">
+      <span class="aba">Vitrine</span>
+      <div class="box p-5 sm:p-7">
+        <h2 id="vitrine-editar-titulo" class="font-display text-[22px] leading-tight">
+          Os 5 favoritos
+        </h2>
+        <p class="mt-2 text-apagado">
+          A ordem das fitas é a ordem na prateleira. Dá para escolher entre os vídeos que você assistiu ou arquivou.
+        </p>
+        @form({
+          route: 'favoritos.sync',
+          method: 'POST',
+          class: 'mt-6 flex flex-col gap-5',
+        })
+          <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            @each(i in [0, 1, 2, 3, 4])
+              @let(atual = String((vitrineAntiga ? vitrineAntiga[i] : vitrine[i]) ?? ''))
+              <div class="field">
+                <label for="fita-{{ i + 1 }}" class="field__label">{{ `Fita ${i + 1}` }}</label>
+                <select
+                  id="fita-{{ i + 1 }}"
+                  name="videos[]"
+                  aria-invalid="{{
+                    errosVitrine.some(([campo]) => campo === `videos.${i}`)
+                      ? 'true'
+                      : 'false'
+                  }}"
+                >
+                  <option value="" {{ atual === '' ? 'selected' : '' }}>— livre —</option>
+                  @each(video in favoritaveis)
+                    <option
+                      value="{{ video.id }}"
+                      {{ atual === String(video.id) ? 'selected' : '' }}
+                    >
+                      {{ video.titulo }}
+                    </option>
+                  @end
+                </select>
+              </div>
+            @end
+          </div>
+          @if(errosVitrine.length)
+            <p class="field__error" role="alert">{{ errosVitrine[0][1][0] }}</p>
+          @end
+          @if(!favoritaveis.length)
+            <p class="text-apagado">
+              <span>Você ainda não assistiu nem arquivou nenhum vídeo.</span>
+              @link({ route: 'videos.index', class: 'il' })
+                Ver vídeos
+              @end
+            </p>
+          @end
+
+          <div>
+            @!button({ text: 'Salvar vitrine', type: 'submit', class: 'mb-0' })
+          </div>
+        @end
+      </div>
+    </section>
+  </div>
+@end

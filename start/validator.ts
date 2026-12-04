@@ -34,6 +34,10 @@ const mensagens = {
   'maxLength': 'O campo {{ field }} deve ter no máximo {{ max }} caracteres',
   'sameAs': 'As senhas não conferem',
   'database.unique': 'Este {{ field }} já está em uso',
+  'url': 'Informe um endereço válido começando com https://',
+  'videos.*.number': 'Escolha um vídeo da lista',
+  'videos.*.database.exists': 'Esse vídeo não existe mais. Escolha outro.',
+  'videos.array.maxLength': 'A vitrine tem no máximo 5 fitas',
 }
 
 const campos = {
@@ -41,6 +45,8 @@ const campos = {
   email: 'e-mail',
   password: 'senha',
   passwordConfirmation: 'confirmação de senha',
+  bio: 'bio',
+  foto: 'foto',
 }
 
 vine.messagesProvider = new SimpleMessagesProvider(mensagens, campos)

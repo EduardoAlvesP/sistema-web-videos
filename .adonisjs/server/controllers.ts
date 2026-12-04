@@ -8,9 +8,12 @@ export const controllers = {
     Users: () => import('#controllers/admin/users_controller'),
     Videos: () => import('#controllers/admin/videos_controller'),
   },
+  Favoritos: () => import('#controllers/favoritos_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
+  Perfis: () => import('#controllers/perfis_controller'),
   Registros: () => import('#controllers/registros_controller'),
   Reviews: () => import('#controllers/reviews_controller'),
   Session: () => import('#controllers/session_controller'),
   Videos: () => import('#controllers/videos_controller'),
+  Watchlist: () => import('#controllers/watchlist_controller'),
 }

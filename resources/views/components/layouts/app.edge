@@ -6,7 +6,17 @@
 @let(nav = [
   { label: 'Vídeos', route: 'videos.index', inativoEm: ['videos.create'] },
   { label: 'Enviar vídeo', route: 'videos.create', exact: true },
-  { label: 'Perfil', route: 'dashboard', exact: true },
+  { label: 'Minha lista', route: 'watchlist.index', exact: true },
+  ...(auth.user
+    ? [
+        {
+          label: 'Perfil',
+          route: 'perfis.show',
+          routeParams: { id: auth.user.id },
+          exact: true,
+        },
+      ]
+    : []),
   ...(auth.user?.papel === 'admin' ? [{ label: 'Admin', route: 'admin.videos.index' }] : []),
 ])
 @let(pageTitle = $props.get('title'))
@@ -29,6 +39,7 @@
           @each(item in nav)
             @navLink({
               route: item.route,
+              routeParams: item.routeParams,
               exact: item.exact,
               inativoEm: item.inativoEm,
               class:
@@ -42,7 +53,13 @@
           <button type="submit" class="btn btn--secondary btn--sm">
             @svg('lucide:log-out', { width: 15, height: 15 })
             
+            
+            
+            
             Sair
+
+
+
 
           </button>
         @end

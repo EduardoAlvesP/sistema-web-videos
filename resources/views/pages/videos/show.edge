@@ -1,8 +1,15 @@
 @layouts.app({ title: video.titulo })
   <div class="page">
-    <div class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+    {{--
+      Desktop: player e reviews/tags na coluna da esquerda; dados e registro na direita,
+      ocupando as duas linhas (sem buraco embaixo do player). A 2ª linha é 1fr para
+      absorver a sobra da coluna da direita. Celular: player, dados/registro, reviews.
+    --}}
+    <div
+      class="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]"
+    >
       {{-- Coluna do player --}}
-      <div class="flex min-w-0 flex-col">
+      <div class="flex min-w-0 flex-col lg:col-start-1 lg:row-start-1">
         <span class="aba">{{ video.canal ? video.canal.nome : '—' }}</span>
         <div class="box p-3.5">
           <div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
@@ -34,37 +41,43 @@
         </p>
       </div>
       {{-- Coluna de dados e registro --}}
-      <div class="flex min-w-0 flex-col gap-6">
+      <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <h1 class="font-display text-[32px] leading-[1.1] break-words">{{ video.titulo }}</h1>
 
-        <dl class="border-t-2 border-tinta">
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Arquivado por</dt>
-            <dd class="font-semibold">{{ video.publicador ? video.publicador.nome : '—' }}</dd>
-          </div>
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Data de entrada</dt>
-            <dd class="font-mono font-bold">
-              {{ video.createdAt ? video.createdAt.toFormat('dd/MM/yyyy') : '—' }}
-            </dd>
-          </div>
-          <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
-            <dt class="text-sm text-apagado">Média do acervo</dt>
-            <dd class="flex flex-col gap-1">
-              @if(notaMedia)
-                @!disquetes({
-                  nota: Number(String(notaMedia).replace(',', '.')),
-                  tamanho: 16,
-                })
-                <span class="font-mono text-sm font-bold">
-                  {{ `${notaMedia} em ${totalNotas} ${totalNotas === 1 ? 'avaliação' : 'avaliações'}` }}
-                </span>
-              @else
-                <span class="text-apagado">Ainda sem notas</span>
-              @end
-            </dd>
-          </div>
-        </dl>
+        <section aria-label="Dados do vídeo">
+          <dl class="border-t-2 border-tinta">
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Arquivado por</dt>
+              <dd class="font-semibold">{{ video.publicador ? video.publicador.nome : '—' }}</dd>
+            </div>
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Data de entrada</dt>
+              <dd class="font-mono font-bold">
+                {{
+                  video.createdAt
+                    ? video.createdAt.toFormat('dd/MM/yyyy')
+                    : '—'
+                }}
+              </dd>
+            </div>
+            <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-3 border-b border-lilas py-3">
+              <dt class="text-sm text-apagado">Média do acervo</dt>
+              <dd class="flex flex-col gap-1">
+                @if(notaMedia)
+                  @!disquetes({
+                    nota: Number(String(notaMedia).replace(',', '.')),
+                    tamanho: 16,
+                  })
+                  <span class="font-mono text-sm font-bold">
+                    {{ `${notaMedia} em ${totalNotas} ${totalNotas === 1 ? 'avaliação' : 'avaliações'}` }}
+                  </span>
+                @else
+                  <span class="text-apagado">Ainda sem notas</span>
+                @end
+              </dd>
+            </div>
+          </dl>
+        </section>
         @if(meusRegistros.length)
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
             <span
@@ -79,7 +92,7 @@
           </div>
         @end
 
-        <div class="box p-5">
+        <section class="box p-5" aria-label="Marcar como assistido">
           @form({
             route: 'registros.store',
             routeParams: { id: video.id },
@@ -102,7 +115,37 @@
             @end
             @!button({ text: 'Marcar como assistido', type: 'submit', block: true })
           @end
-        </div>
+          {{-- T12: alterna entre adicionar e remover da watchlist --}}
+          @form({
+            route: naLista ? 'watchlist.destroy' : 'watchlist.store',
+            routeParams: { id: video.id },
+            method: 'POST',
+            class: 'mt-3',
+          })
+            @!button({
+              text: naLista ? 'Remover da lista' : 'Assistir depois',
+              type: 'submit',
+              variant: 'secondary',
+              block: true,
+              class: 'mb-0',
+            })
+          @end
+          {{-- T14: alterna a fita na vitrine do perfil --}}
+          @form({
+            route: 'favoritos.toggle',
+            routeParams: { id: video.id },
+            method: 'POST',
+            class: 'mt-3',
+          })
+            @!button({
+              text: ehFavorito ? 'Remover dos favoritos' : 'Favoritar',
+              type: 'submit',
+              variant: 'secondary',
+              block: true,
+              class: 'mb-0',
+            })
+          @end
+        </section>
         @if(meusRegistros.length)
           <section>
             <h2 class="border-b-2 border-tinta pb-2 text-lg font-bold">Seus registros</h2>
@@ -146,75 +189,91 @@
             </ul>
           </section>
         @end
+        {{-- T34: remover do acervo (regra em podeRemover, no video_service) --}}
+        @if(remocao.pode)
+          <section aria-label="Remover do acervo">
+            @!removerVideo({
+              video,
+              registros: remocao.registros,
+              reviews: remocao.reviews,
+            })
+          </section>
+        @elseif(remocao.ehAutor)
+          <p class="text-sm text-apagado">{{ remocao.motivo.mensagem }}</p>
+        @end
+      </div>
+      <div class="min-w-0 lg:col-start-1 lg:row-start-2">
+        {{-- Reviews --}}
+        <section class="mt-6 lg:mt-4">
+          <h2 class="mb-7 border-b-2 border-tinta pb-3 font-display text-[28px] leading-tight">
+            Fichas de review
+          </h2>
+          @if(reviews.length)
+            <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
+              @each(review in reviews)
+                <li class="min-w-0">
+                  <article class="ficha h-full min-w-0">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <strong>{{ review.registro.user.nome }}</strong>
+                      <span class="font-mono text-sm text-apagado">
+                        {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
+                      </span>
+                    </div>
+                    <div class="flex h-8 items-center">
+                      @!disquetes({ nota: review.registro.nota, tamanho: 18 })
+                    </div>
+                    <p class="font-serif text-[17px] break-words">
+                      <span class="whitespace-pre-line">{{ review.texto }}</span>
+                    </p>
+                    @if(review.registro.userId === auth.user.id)
+                      <div class="mt-2 flex flex-wrap items-center gap-4">
+                        @link({
+                          route: 'reviews.edit',
+                          routeParams: { id: review.registroId },
+                          class: 'il text-sm',
+                        })
+                          Editar
+                        @end
+                        @form({
+                          route: 'reviews.destroy',
+                          routeParams: { id: review.id },
+                          method: 'POST',
+                          class: 'inline-flex',
+                        })
+                          @!button({
+                            text: 'Excluir',
+                            type: 'submit',
+                            variant: 'secondary',
+                            size: 'sm',
+                            class: 'mb-0',
+                          })
+                        @end
+                      </div>
+                    @end
+                  </article>
+                </li>
+              @end
+            </ul>
+          @else
+            <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
+          @end
+        </section>
+        {{-- Tags --}}
+        <section class="mt-14">
+          <h2 class="mb-4 font-display text-xl">Tags</h2>
+          @if(video.tags.length)
+            <ul class="flex flex-wrap gap-2.5">
+              @each(tag in video.tags)
+                <li class="border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm">
+                  {{ tag.nome }}
+                </li>
+              @end
+            </ul>
+          @else
+            <p class="text-apagado">Em breve</p>
+          @end
+        </section>
       </div>
     </div>
-    {{-- Reviews --}}
-    <section class="mt-14">
-      <h2 class="mb-7 border-b-2 border-tinta pb-3 font-display text-[28px] leading-tight">
-        Fichas de review
-      </h2>
-      @if(reviews.length)
-        <ul class="grid gap-7 md:grid-cols-2">
-          @each(review in reviews)
-            <li class="ficha min-w-0">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                <strong>{{ review.registro.user.nome }}</strong>
-                <span class="font-mono text-sm text-apagado">
-                  {{ `${review.registro.nota ? `nota ${review.registro.nota}` : 'sem nota'} — ${review.registro.dataAssistido.toFormat('dd/MM/yyyy')}` }}
-                </span>
-              </div>
-              <div class="flex h-8 items-center">
-                @!disquetes({ nota: review.registro.nota, tamanho: 18 })
-              </div>
-              <p class="font-serif text-[17px] break-words">
-                <span class="whitespace-pre-line">{{ review.texto }}</span>
-              </p>
-              @if(review.registro.userId === auth.user.id)
-                <div class="mt-2 flex flex-wrap items-center gap-4">
-                  @link({
-                    route: 'reviews.edit',
-                    routeParams: { id: review.registroId },
-                    class: 'il text-sm',
-                  })
-                    Editar
-                  @end
-                  @form({
-                    route: 'reviews.destroy',
-                    routeParams: { id: review.id },
-                    method: 'POST',
-                    class: 'inline-flex',
-                  })
-                    @!button({
-                      text: 'Excluir',
-                      type: 'submit',
-                      variant: 'secondary',
-                      size: 'sm',
-                      class: 'mb-0',
-                    })
-                  @end
-                </div>
-              @end
-            </li>
-          @end
-        </ul>
-      @else
-        <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
-      @end
-    </section>
-    {{-- Tags --}}
-    <section class="mt-14">
-      <h2 class="mb-4 font-display text-xl">Tags</h2>
-      @if(video.tags.length)
-        <ul class="flex flex-wrap gap-2.5">
-          @each(tag in video.tags)
-            <li class="border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm">
-              {{ tag.nome }}
-            </li>
-          @end
-        </ul>
-      @else
-        <p class="text-apagado">Em breve</p>
-      @end
-    </section>
   </div>
 @end

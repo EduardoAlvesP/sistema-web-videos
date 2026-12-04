@@ -2,9 +2,10 @@ import Registro from '#models/registro'
 import Review from '#models/review'
 import Video from '#models/video'
 import YoutubeClient, { VideoNaoEncontradoError } from '#services/youtube_client'
-import { enviarVideo } from '#services/video_service'
+import { contarAtividade, enviarVideo, podeRemover } from '#services/video_service'
 import { enviarVideoValidator } from '#validators/video'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 /**
@@ -81,10 +82,12 @@ export default class VideosController {
       .preload('tags', (q) => q.orderBy('nome'))
       .firstOrFail()
 
+    const userId = auth.getUserOrFail().id
+
     // T11: registros do usuário logado (mais recente primeiro) e nota média do vídeo
     const meusRegistros = await Registro.query()
       .where('video_id', video.id)
-      .where('user_id', auth.getUserOrFail().id)
+      .where('user_id', userId)
       .orderBy('data_assistido', 'desc')
       .orderBy('id', 'desc')
       .preload('review')
@@ -106,13 +109,68 @@ export default class VideosController {
     const totalNotas = Number(media.$extras.total)
     const notaMedia = totalNotas ? Number(media.$extras.media).toFixed(1).replace('.', ',') : null
 
+    // T12: o vídeo está na watchlist do usuário? (uma consulta só, pela PK)
+    const naLista = !!(await db
+      .from('watchlist')
+      .where('user_id', userId)
+      .where('video_id', video.id)
+      .first())
+
+    // T14: o vídeo está na vitrine do usuário? (consulta pelo unique user+vídeo)
+    const ehFavorito = !!(await db
+      .from('favoritos')
+      .where('user_id', userId)
+      .where('video_id', video.id)
+      .first())
+
+    // T34: pode remover? (motivo explica na tela quando o autor já não pode)
+    const user = auth.getUserOrFail()
+    const bloqueio = await podeRemover(video, user)
+    const remocao = {
+      pode: bloqueio === null,
+      ehAutor: video.publicadoPor === user.id,
+      motivo: bloqueio,
+      ...(bloqueio === null ? await contarAtividade(video.id) : { registros: 0, reviews: 0 }),
+    }
+
     return view.render('pages/videos/show', {
       video,
+      remocao,
+      naLista,
+      ehFavorito,
       meusRegistros,
       reviews,
       notaMedia,
       totalNotas,
       hoje: DateTime.now().toISODate(),
     })
+  }
+
+  /**
+   * Remove o vídeo do acervo (T34). Inexistente -> 404; sem permissão -> 403
+   * (regra em podeRemover). Os dependentes saem por ON DELETE CASCADE.
+   * A linha do vídeo fica travada (FOR UPDATE) entre a checagem e o delete:
+   * um registro novo de outra pessoa nesse meio tempo espera e não fura a regra.
+   */
+  async destroy({ params, request, response, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+
+    const bloqueio = await db.transaction(async (trx) => {
+      const video = await Video.query({ client: trx })
+        .where('id', params.id)
+        .forUpdate()
+        .firstOrFail()
+      const motivo = await podeRemover(video, user, trx)
+      if (!motivo) await video.delete()
+      return motivo
+    })
+    if (bloqueio) return response.forbidden(bloqueio.mensagem)
+
+    session.flash('success', 'Vídeo removido do acervo.')
+    // DELETE chega com ?_method=DELETE; withQs(false) não deixa isso seguir no redirect
+    if (request.input('voltar') === 'admin' && user.papel === 'admin') {
+      return response.redirect().withQs(false).toRoute('admin.videos.index')
+    }
+    return response.redirect().withQs(false).toRoute('videos.index')
   }
 }

@@ -36,6 +36,8 @@ export default class RegistrosController {
       if (texto) {
         await Review.create({ registroId: registro.id, texto }, { client: trx })
       }
+      // T12: assistiu, sai da watchlist (se estava lá)
+      await auth.getUserOrFail().related('watchlist').detach([video.id], trx)
     })
 
     session.flash('success', texto ? 'Registrado! Review publicada!' : 'Registrado!')
@@ -53,6 +55,7 @@ export default class RegistrosController {
 
     await registro.delete()
     session.flash('success', 'Registro removido.')
-    return response.redirect().toRoute('videos.show', { id: registro.videoId })
+    // DELETE chega com ?_method=DELETE; sem withQs(false) o forwardQueryString levaria isso adiante
+    return response.redirect().withQs(false).toRoute('videos.show', { id: registro.videoId })
   }
 }

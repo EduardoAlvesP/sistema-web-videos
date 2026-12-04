@@ -1,0 +1,114 @@
+{{--
+  Ficha do associado (T14): foto, nome, matrícula, bio e seguidores à esquerda;
+  ficha de dados e teclas à direita.
+  Props: perfil (User), contagens ({ publicados, reviews, media, seguidores, seguindo }),
+  ehMeu (boolean: teclas e carimbo só no próprio perfil).
+--}}
+@let(perfil = $props.get('perfil'))
+@let(contagens = $props.get('contagens'))
+@let(ehMeu = $props.get('ehMeu'))
+
+<section aria-labelledby="ficha-nome" class="flex min-w-0 flex-col">
+  <span class="aba">Ficha do associado</span>
+  <div class="box grid gap-x-10 gap-y-8 p-5 sm:p-7 lg:grid-cols-2">
+    {{-- Foto + identificação --}}
+    <div class="flex min-w-0 flex-wrap items-start gap-x-6 gap-y-5">
+      @if(perfil.foto)
+        <img
+          src="{{ perfil.foto }}"
+          alt="Foto de {{ perfil.nome }}"
+          referrerpolicy="no-referrer"
+          class="h-[184px] w-[152px] shrink-0 border-2 border-tinta bg-vinho object-cover"
+        />
+      @else
+        @!avatar({
+          initials: perfil.initials,
+          role: 'img',
+          'aria-label': `Iniciais de ${perfil.nome}`,
+          class:
+            'flex h-[184px] w-[152px] shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-display text-5xl text-papel',
+        })
+      @end
+
+      <div class="flex min-w-[200px] flex-1 flex-col">
+        <h1 id="ficha-nome" class="font-display text-[34px] leading-[1.05] break-words">
+          {{ perfil.nome }}
+        </h1>
+        <p class="mt-2 font-mono text-sm tracking-wider text-apagado">
+          {{ `MATRÍCULA ${String(perfil.id).padStart(4, '0')}` }}
+        </p>
+        @if(perfil.bio)
+          <p class="mt-4 break-words whitespace-pre-line">{{ perfil.bio }}</p>
+        @end
+
+        <p class="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-t border-lilas pt-4">
+          <span>
+            <span class="font-mono text-[22px] font-bold">{{ contagens.seguidores }}</span>
+            <span class="text-apagado">
+              {{ contagens.seguidores === 1 ? 'seguidor' : 'seguidores' }}
+            </span>
+          </span>
+          <span>
+            <span class="font-mono text-[22px] font-bold">{{ contagens.seguindo }}</span>
+            <span class="text-apagado">seguindo</span>
+          </span>
+        </p>
+      </div>
+    </div>
+    {{-- Ficha de dados --}}
+    <div class="flex min-w-0 flex-col">
+      <dl class="border-t-2 border-tinta">
+        <div
+          class="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-b border-lilas py-3"
+        >
+          <dt class="text-sm text-apagado">Na casa desde</dt>
+          <dd class="font-mono font-bold">{{ perfil.createdAt.toFormat('dd/MM/yyyy') }}</dd>
+        </div>
+        <div
+          class="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-b border-lilas py-3"
+        >
+          <dt class="text-sm text-apagado">Vídeos arquivados</dt>
+          <dd class="font-mono font-bold">{{ contagens.publicados }}</dd>
+        </div>
+        <div
+          class="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-b border-lilas py-3"
+        >
+          <dt class="text-sm text-apagado">Fichas escritas</dt>
+          <dd class="font-mono font-bold">{{ contagens.reviews }}</dd>
+        </div>
+        <div
+          class="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 border-b border-lilas py-3"
+        >
+          <dt class="text-sm text-apagado">Média das notas</dt>
+          <dd class="flex flex-wrap items-center gap-2">
+            @if(contagens.media !== null)
+              @!disquetes({ nota: contagens.media, tamanho: 18 })
+              <span class="font-mono font-bold">
+                {{ contagens.media.toFixed(1).replace('.', ',') }}
+              </span>
+            @else
+              <span class="text-apagado">Ainda sem notas</span>
+            @end
+          </dd>
+        </div>
+      </dl>
+      @if(ehMeu)
+        <div class="mt-6 flex flex-wrap items-end gap-x-3 gap-y-4">
+          @link({ route: 'perfis.edit', class: 'btn btn--primary' })
+            Editar perfil
+          @end
+          @link({ route: 'watchlist.index', class: 'btn btn--secondary' })
+            Minha lista
+          @end
+          @if(perfil.papel === 'admin')
+            <span
+              class="ml-auto inline-block -rotate-6 border-[3px] border-rosa px-3 py-1 font-mono text-lg font-bold text-rosa"
+            >
+              ADMIN
+            </span>
+          @end
+        </div>
+      @end
+    </div>
+  </div>
+</section>

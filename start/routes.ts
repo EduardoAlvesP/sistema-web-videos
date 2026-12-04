@@ -8,6 +8,7 @@
 */
 
 import { middleware } from '#start/kernel'
+import { throttleAuth } from '#start/limiter'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
@@ -16,17 +17,22 @@ router.on('/').render('pages/home').as('home')
 router
   .group(() => {
     router.get('signup', [controllers.NewAccount, 'create'])
-    router.post('signup', [controllers.NewAccount, 'store'])
+    router.post('signup', [controllers.NewAccount, 'store']).use(throttleAuth)
 
     router.get('login', [controllers.Session, 'create'])
-    router.post('login', [controllers.Session, 'store'])
+    router.post('login', [controllers.Session, 'store']).use(throttleAuth)
   })
   .use(middleware.guest())
 
 router
   .group(() => {
-    router.on('/dashboard').render('pages/dashboard').as('dashboard')
-    router.post('logout', [controllers.Session, 'destroy'])
+    // nome 'dashboard' mantido: é o destino pós-login/cadastro
+    router
+      .get('dashboard', ({ auth, response }) =>
+        response.redirect().toRoute('perfis.show', { id: auth.getUserOrFail().id })
+      )
+      .as('dashboard')
+    router.delete('logout', [controllers.Session, 'destroy'])
 
     router.get('videos', [controllers.Videos, 'index']).as('videos.index')
     router.get('videos/novo', [controllers.Videos, 'create']).as('videos.create')
@@ -35,15 +41,43 @@ router
       .get('videos/:id', [controllers.Videos, 'show'])
       .where('id', router.matchers.number())
       .as('videos.show')
+    router
+      .delete('videos/:id', [controllers.Videos, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('videos.destroy')
 
     router
       .post('videos/:id/registros', [controllers.Registros, 'store'])
       .where('id', router.matchers.number())
       .as('registros.store')
     router
-      .post('registros/:id/excluir', [controllers.Registros, 'destroy'])
+      .delete('registros/:id/excluir', [controllers.Registros, 'destroy'])
       .where('id', router.matchers.number())
       .as('registros.destroy')
+
+    router.get('lista', [controllers.Watchlist, 'index']).as('watchlist.index')
+    router
+      .post('videos/:id/lista', [controllers.Watchlist, 'store'])
+      .where('id', router.matchers.number())
+      .as('watchlist.store')
+    router
+      .delete('videos/:id/lista/remover', [controllers.Watchlist, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('watchlist.destroy')
+
+    router
+      .get('u/:id', [controllers.Perfis, 'show'])
+      .where('id', router.matchers.number())
+      .as('perfis.show')
+    router.get('perfil/editar', [controllers.Perfis, 'edit']).as('perfis.edit')
+    // PUT via method spoofing (mesmo padrão das exclusões com DELETE)
+    router.put('perfil', [controllers.Perfis, 'update']).as('perfis.update')
+
+    router
+      .post('videos/:id/favorito', [controllers.Favoritos, 'toggle'])
+      .where('id', router.matchers.number())
+      .as('favoritos.toggle')
+    router.put('perfil/favoritos', [controllers.Favoritos, 'sync']).as('favoritos.sync')
 
     router
       .get('registros/:id/review', [controllers.Reviews, 'edit'])
@@ -54,7 +88,7 @@ router
       .where('id', router.matchers.number())
       .as('reviews.store')
     router
-      .post('reviews/:id/excluir', [controllers.Reviews, 'destroy'])
+      .delete('reviews/:id/excluir', [controllers.Reviews, 'destroy'])
       .where('id', router.matchers.number())
       .as('reviews.destroy')
   })

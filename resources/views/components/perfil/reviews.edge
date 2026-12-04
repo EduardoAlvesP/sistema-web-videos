@@ -1,0 +1,45 @@
+{{--
+  Fichas de review (T14): as reviews mais recentes do dono do perfil, na ficha pautada.
+  Props: reviews (Review[] com registro.video), total (todas as reviews).
+--}}
+@let(reviews = $props.get('reviews'))
+@let(total = $props.get('total'))
+
+<section aria-labelledby="reviews-titulo" class="min-w-0">
+  <div class="flex items-baseline justify-between gap-4 border-b-2 border-tinta pb-3">
+    <h2 id="reviews-titulo" class="font-display text-[22px] leading-tight">Fichas de review</h2>
+    {{-- Vira link "Ver todas (N)" quando existir a página com todas as reviews --}}
+    <span class="font-mono text-sm text-apagado">{{ `${total} no total` }}</span>
+  </div>
+  @if(reviews.length)
+    <ul class="mt-4 flex flex-col gap-5">
+      @each(review in reviews)
+        <li>
+          <article class="ficha min-w-0">
+            <h3 class="font-bold break-words">
+              @link({
+                route: 'videos.show',
+                routeParams: { id: review.registro.video.id },
+                class: 'hover:text-rosa',
+              })
+                {{ review.registro.video.titulo }}
+              @end
+            </h3>
+            <p class="flex flex-wrap items-center gap-x-3">
+              @if(review.registro.nota)
+                @!disquetes({ nota: review.registro.nota, tamanho: 15 })
+              @end
+
+              <span class="font-mono text-sm text-apagado">
+                {{ review.registro.dataAssistido.toFormat('dd/MM/yyyy') }}
+              </span>
+            </p>
+            <p class="line-clamp-3 break-words">{{ review.texto }}</p>
+          </article>
+        </li>
+      @end
+    </ul>
+  @else
+    <p class="mt-4 text-apagado">Nenhuma review escrita ainda.</p>
+  @end
+</section>

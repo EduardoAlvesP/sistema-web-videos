@@ -23,6 +23,7 @@
                   <th>Canal</th>
                   <th>Publicado por</th>
                   <th>Data</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -40,6 +41,17 @@
                     <td>{{ video.canal ? video.canal.nome : '—' }}</td>
                     <td>{{ video.publicador ? video.publicador.nome : '—' }}</td>
                     <td>{{ video.createdAt.toFormat('dd/MM/yyyy HH:mm') }}</td>
+                    <td class="min-w-[220px] text-right">
+                      @!removerVideo({
+                        video,
+                        registros: Number(video.$extras.registros_count),
+                        reviews: Number(video.$extras.reviews_count),
+                        texto: 'Remover',
+                        size: 'sm',
+                        voltar: 'admin',
+                        class: 'text-left',
+                      })
+                    </td>
                   </tr>
                 @end
               </tbody>

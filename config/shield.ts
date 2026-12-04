@@ -1,4 +1,14 @@
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
+
+/**
+ * Só em desenvolvimento: o Vite serve os scripts e o CSS pelo próprio servidor do Adonis
+ * (mesma origem, já coberta por 'self'), mas o HMR abre um WebSocket na porta 24678.
+ * O host muda conforme o ambiente (localhost, Codespaces...), por isso libera o esquema
+ * ws:/wss: em vez de um host fixo. Em produção os assets vêm compilados de public/assets
+ * ('self') e nada disto entra na política.
+ */
+const viteHmr = app.inDev ? ['ws:', 'wss:'] : []
 
 /**
  * Security configuration using Shield.
@@ -15,13 +25,36 @@ const shieldConfig = defineConfig({
      * Enable Content Security Policy headers.
      * CSP helps prevent XSS attacks by controlling which resources can be loaded.
      */
-    enabled: false,
+    enabled: true,
 
     /**
      * CSP directives define the allowed sources for different resource types.
      * Example: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"] }
      */
-    directives: {},
+    directives: {
+      defaultSrc: ["'self'"],
+      // 'unsafe-eval': o Alpine avalia as expressões (x-data, x-on...) com new Function.
+      // Para tirar, trocar pelo build CSP do Alpine (@alpinejs/csp), que exige mover a
+      // lógica inline para Alpine.data(...). Sem script inline: nada de 'unsafe-inline'.
+      scriptSrc: ["'self'", "'unsafe-eval'"],
+      // 'unsafe-inline': ainda há atributos style="..." nas views (player 16:9 no
+      // detalhe do vídeo, espaçamento dos disquetes) e o Vite injeta <style> em dev.
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      // data: cobre SVGs embutidos; ytimg/img.youtube são as thumbnails dos vídeos.
+      // https: (qualquer host com HTTPS) por causa da foto de perfil, que é uma URL
+      // livre digitada pelo usuário (T14). O validator só aceita https, e imagem não
+      // executa código; http: continua bloqueado. Os hosts do YouTube ficam listados
+      // para deixar explícito de onde vêm as thumbnails.
+      imgSrc: ["'self'", 'data:', 'https:', 'https://i.ytimg.com', 'https://img.youtube.com'],
+      // player embed do YouTube
+      frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      connectSrc: ["'self'", ...viteHmr],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
 
     /**
      * When true, CSP violations are reported but not enforced.
