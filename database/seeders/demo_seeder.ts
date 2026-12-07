@@ -8,13 +8,15 @@ import Video from '#models/video'
 import FavoritoService from '#services/favorito_service'
 import SeguidorService from '#services/seguidor_service'
 import TagService from '#services/tag_service'
+import InteracaoReviewService from '#services/interacao_review_service'
+import Comentario from '#models/comentario'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
 
 /**
  * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
  * (player e capa funcionam), ~20 registros com um rewatch, 8 reviews,
  * watchlist, a vitrine completa do admin, follows (com dois pares de amigos) e
- * 8 tags espalhadas pelos vídeos (T27).
+ * 8 tags espalhadas pelos vídeos (T27), curtidas e 6 comentários nas reviews (T18/T28).
  * Uso: `node ace db:seed`.
  *
  * T19 (feed): vídeos, registros e reviews nascem com created_at espalhados nos
@@ -206,6 +208,43 @@ export default class DemoSeeder extends BaseSeeder {
     const tagService = new TagService()
     for (const [youtubeId, lista] of Object.entries(tags)) {
       await tagService.substituir(v[youtubeId], lista)
+    }
+
+    // Curtidas e comentários (T18/T28). Curtir repetido é ignorado; comentário só entra
+    // se o mesmo texto ainda não existe naquela review (rodar de novo não duplica).
+    const reviews = await Review.query().preload('registro')
+    const reviewDe = (quem: keyof typeof contas, youtubeId: string) =>
+      reviews.find(
+        (r) => r.registro.userId === contas[quem].id && r.registro.videoId === v[youtubeId].id
+      )!
+    const interacoes = new InteracaoReviewService()
+    const curtidas: Array<[keyof typeof contas, keyof typeof contas, string]> = [
+      ['ana', 'admin', 'h6fcK_fRYaI'],
+      ['bruno', 'admin', 'h6fcK_fRYaI'],
+      ['carla', 'admin', 'h6fcK_fRYaI'],
+      ['admin', 'ana', 'h6fcK_fRYaI'],
+      ['carla', 'ana', 'pTn6Ewhb27k'],
+      ['ana', 'bruno', 'zQnBQ4tB3ZA'],
+      ['admin', 'carla', '97t7Xj_iBv0'],
+      ['ana', 'admin', 'aircAruvnKk'],
+    ]
+    for (const [quem, autor, video] of curtidas) {
+      await interacoes.curtir(contas[quem], reviewDe(autor, video).id)
+    }
+    const comentarios: Array<[keyof typeof contas, keyof typeof contas, string, string]> = [
+      ['ana', 'admin', 'h6fcK_fRYaI', 'Concordo, a segunda vez é outra experiência.'],
+      ['admin', 'admin', 'h6fcK_fRYaI', 'Valeu, Ana! Vale ver de novo com legenda.'],
+      ['bruno', 'ana', 'h6fcK_fRYaI', 'Chorou mesmo? Achei bonito, mas previsível.'],
+      ['ana', 'bruno', 'h6fcK_fRYaI', 'Previsível só depois que você sabe o final.'],
+      ['carla', 'ana', 'pTn6Ewhb27k', 'Esse vídeo mudou minha aula de física.'],
+      ['admin', 'carla', 'iSNsgj1OCLA', 'Mais curta, mas perderia a graça do enigma.'],
+    ]
+    for (const [quem, autor, video, texto] of comentarios) {
+      const review = reviewDe(autor, video)
+      const existe = await Comentario.query()
+        .where({ review_id: review.id, user_id: contas[quem].id, texto })
+        .first()
+      if (!existe) await interacoes.comentar(contas[quem], review.id, texto)
     }
 
     this.resumo(Object.values(contas))

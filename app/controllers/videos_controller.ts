@@ -1,6 +1,7 @@
 import Registro from '#models/registro'
 import Review from '#models/review'
 import Video from '#models/video'
+import InteracaoReviewService from '#services/interacao_review_service'
 import TagService, { podeEditarTags, TagsInvalidasError } from '#services/tag_service'
 import { tagsValidator } from '#validators/tag'
 import YoutubeClient, { VideoNaoEncontradoError } from '#services/youtube_client'
@@ -151,6 +152,12 @@ export default class VideosController {
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
 
+    // T18/T28: curtidas, "eu curti" e comentários de todas as fichas em 3 consultas
+    const interacoes = await new InteracaoReviewService().resumo(
+      reviews.map((r) => r.id),
+      userId
+    )
+
     const media = await Registro.query()
       .where('video_id', video.id)
       .whereNotNull('nota')
@@ -228,6 +235,7 @@ export default class VideosController {
 
     return view.render('pages/videos/show', {
       video,
+      interacoes,
       // T27: tags como etiquetas; "Editar tags" só para quem publicou e admin
       tags: {
         podeEditar: podeEditarTags(video, user),

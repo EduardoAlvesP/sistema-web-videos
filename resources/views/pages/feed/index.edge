@@ -194,6 +194,10 @@
                     @if(review)
                       <div class="ficha min-w-0">
                         <p class="line-clamp-2 break-words">{{ review.texto }}</p>
+                        @let(conta = interacoes.get(review.id))
+                        <p class="font-mono text-sm text-apagado">
+                          {{ `${conta.curtidas} ${conta.curtidas === 1 ? 'curtida' : 'curtidas'} · ${conta.totalComentarios} ${conta.totalComentarios === 1 ? 'comentário' : 'comentários'}` }}
+                        </p>
                         @link({
                           href: `/videos/${video.id}#reviews`,
                           class: 'il font-mono text-sm',

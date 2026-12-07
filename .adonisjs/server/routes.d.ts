@@ -37,6 +37,10 @@ export type ScannedRoutes = {
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.curtir': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.descurtir': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'comentarios.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'comentarios.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.entrarPorCodigo': { paramsTuple?: []; params?: {} }
     'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
@@ -106,6 +110,8 @@ export type ScannedRoutes = {
     'seguidores.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.curtir': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'comentarios.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.entrarPorCodigo': { paramsTuple?: []; params?: {} }
     'salas.entrar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
@@ -121,6 +127,8 @@ export type ScannedRoutes = {
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reviews.descurtir': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'comentarios.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.sair': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
   }
   PUT: {

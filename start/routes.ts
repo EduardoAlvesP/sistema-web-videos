@@ -117,6 +117,24 @@ router
       .where('id', router.matchers.number())
       .as('reviews.destroy')
 
+    // T18/T28: curtir e comentar reviews (PRG de volta para #review-<id>)
+    router
+      .post('reviews/:id/curtir', [controllers.Curtidas, 'store'])
+      .where('id', router.matchers.number())
+      .as('reviews.curtir')
+    router
+      .delete('reviews/:id/curtir', [controllers.Curtidas, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('reviews.descurtir')
+    router
+      .post('reviews/:id/comentarios', [controllers.Comentarios, 'store'])
+      .where('id', router.matchers.number())
+      .as('comentarios.store')
+    router
+      .delete('comentarios/:id', [controllers.Comentarios, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('comentarios.destroy')
+
     // T36: watch party. Formato do código conferido aqui; código que não existe -> 404.
     const codigo = { match: /^[A-Za-z0-9]{6}$/ }
     router

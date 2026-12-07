@@ -1,0 +1,140 @@
+{{--
+  Rodapé da ficha de review (T18 curtir, T28 comentar).
+  Props: review (com registro.userId), info ({ curtidas, curtiu, comentarios }),
+  eu (usuário logado).
+  O formulário de comentar fica recolhido (Alpine) e reabre sozinho, com o texto e o
+  erro, quando a validação falhou NESTA ficha (flash comentario_review).
+--}}
+@let(review = $props.get('review'))
+@let(info = $props.get('info'))
+@let(eu = $props.get('eu'))
+@let(minha = review.registro.userId === eu.id)
+@let(comErro = String(flashMessages.get('comentario_review', '')) === String(review.id))
+@let(erros = comErro ? (flashMessages.get('inputErrorsBag', {}).texto ?? []) : [])
+
+<div
+  class="mt-4 flex flex-col gap-3 border-t-2 border-tinta pt-3 leading-normal"
+  x-data="{ comentando: {{ comErro ? 'true' : 'false' }} }"
+>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    @if(!minha)
+      @form({
+        route: info.curtiu ? 'reviews.descurtir' : 'reviews.curtir',
+        routeParams: { id: review.id },
+        method: 'POST',
+        class: 'inline-flex',
+      })
+        <button
+          type="submit"
+          class="btn btn--sm mb-0 {{ info.curtiu ? 'btn--primary' : 'btn--secondary' }}"
+          aria-pressed="{{ info.curtiu ? 'true' : 'false' }}"
+        >
+          {{ info.curtiu ? 'Curtida' : 'Curtir' }}
+        </button>
+      @end
+    @end
+
+    <span class="font-mono text-sm">
+      {{ `${info.curtidas} ${info.curtidas === 1 ? 'curtida' : 'curtidas'}` }}
+    </span>
+    <span class="font-mono text-sm text-apagado">·</span>
+    <span class="font-mono text-sm">
+      {{ `${info.comentarios.length} ${info.comentarios.length === 1 ? 'comentário' : 'comentários'}` }}
+    </span>
+    <button
+      type="button"
+      class="btn btn--secondary btn--sm mb-0 ml-auto"
+      x-show="!comentando"
+      @click="comentando = true; $nextTick(() => $refs.texto.focus())"
+    >
+      Comentar
+    </button>
+  </div>
+  @if(info.comentarios.length)
+    <ul class="flex flex-col gap-2">
+      @each(comentario in info.comentarios)
+        <li class="flex min-w-0 gap-3 border-2 border-tinta bg-papel p-2.5">
+          @if(comentario.user.foto)
+            <img
+              src="{{ comentario.user.foto }}"
+              alt=""
+              referrerpolicy="no-referrer"
+              loading="lazy"
+              class="size-8 shrink-0 border-2 border-tinta object-cover"
+            />
+          @else
+            @!avatar({
+              initials: comentario.user.initials,
+              'aria-hidden': 'true',
+              class:
+                'flex size-8 shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-mono text-xs font-bold text-papel',
+            })
+          @end
+
+          <div class="min-w-0 flex-1">
+            <p class="flex flex-wrap items-baseline gap-x-3">
+              @link({
+                route: 'perfis.show',
+                routeParams: { id: comentario.userId },
+                class: 'font-bold hover:text-rosa',
+              })
+                {{ comentario.user.nome }}
+              @end
+
+              <span class="font-mono text-xs text-apagado">
+                {{ comentario.createdAt.toFormat('dd/MM/yyyy') }}
+              </span>
+            </p>
+            <p class="break-words whitespace-pre-line">{{ comentario.texto }}</p>
+          </div>
+          @if(eu.papel === 'admin' || comentario.userId === eu.id || minha)
+            @form({
+              route: 'comentarios.destroy',
+              routeParams: { id: comentario.id },
+              method: 'POST',
+              class: 'shrink-0 self-start',
+            })
+              @!button({
+                text: 'Excluir',
+                type: 'submit',
+                variant: 'secondary',
+                size: 'sm',
+                class: 'mb-0',
+              })
+            @end
+          @end
+        </li>
+      @end
+    </ul>
+  @end
+  @form({
+    route: 'comentarios.store',
+    routeParams: { id: review.id },
+    method: 'POST',
+    class: 'flex flex-col gap-2',
+    'x-show': 'comentando',
+    'x-cloak': true,
+  })
+    <label for="comentario-{{ review.id }}" class="field__label">Seu comentário</label>
+    <div class="field">
+      <textarea
+        id="comentario-{{ review.id }}"
+        name="texto"
+        rows="2"
+        maxlength="500"
+        x-ref="texto"
+        aria-invalid="{{ erros.length ? 'true' : 'false' }}"
+      >{{ comErro ? old('texto') || '' : '' }}</textarea>
+    </div>
+    @each(erro in erros)
+      <p class="field__error">{{ erro }}</p>
+    @end
+
+    <div class="flex flex-wrap gap-2">
+      @!button({ text: 'Comentar', type: 'submit', size: 'sm', class: 'mb-0' })
+      <button type="button" class="btn btn--secondary btn--sm mb-0" @click="comentando = false">
+        Cancelar
+      </button>
+    </div>
+  @end
+</div>

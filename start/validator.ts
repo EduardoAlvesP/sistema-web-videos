@@ -38,6 +38,8 @@ const mensagens = {
   'videos.*.number': 'Escolha um vídeo da lista',
   'videos.*.database.exists': 'Esse vídeo não existe mais. Escolha outro.',
   'videos.array.maxLength': 'A vitrine tem no máximo 5 fitas',
+  // review (T13) e comentário (T28) usam o campo `texto`
+  'texto.required': 'Escreva alguma coisa antes de enviar',
   'codigo.fixedLength': 'O código da sala tem {{ size }} caracteres',
   'codigo.regex': 'O código da sala só tem letras e números',
 }

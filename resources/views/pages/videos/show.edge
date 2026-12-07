@@ -274,7 +274,7 @@
             @if(reviews.length)
               <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
                 @each(review in reviews)
-                  <li class="min-w-0">
+                  <li class="min-w-0 scroll-mt-6" id="review-{{ review.id }}">
                     <article class="ficha h-full min-w-0">
                       <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                         @link({
@@ -320,6 +320,11 @@
                           @end
                         </div>
                       @end
+                      @!reviewInteracoes({
+                        review,
+                        info: interacoes.get(review.id),
+                        eu: auth.user,
+                      })
                     </article>
                   </li>
                 @end
