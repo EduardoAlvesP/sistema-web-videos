@@ -391,3 +391,37 @@
     }
   }
 }
+
+/* ==========================================================================
+   Watch party (T36)
+   ========================================================================== */
+@layer components {
+  /* player 16:9; o YT.Player põe o iframe dentro de #sala-player */
+  .sala-player {
+    @apply relative w-full overflow-hidden bg-tinta;
+    aspect-ratio: 16 / 9;
+  }
+  .sala-player iframe {
+    @apply absolute inset-0 h-full w-full border-0;
+  }
+  /* "Entrar na sessão" por cima do player até o primeiro clique */
+  .sala-player__entrar {
+    @apply absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-4;
+    background: rgb(42 22 48 / 0.72);
+  }
+  /* ficha pautada menor, para as mensagens do chat */
+  .ficha--compacta {
+    @apply text-[15px] leading-6 shadow-[2px_2px_0_var(--color-tinta)];
+    background-position: 0 8px;
+    background-size: 100% 24px;
+    background-image: repeating-linear-gradient(#fff 0 23px, #e4dce6 23px 24px);
+    padding: 8px 10px 8px 28px;
+  }
+  .ficha--compacta::before {
+    left: 18px;
+  }
+  /* barra de progresso do host */
+  .sala-progresso {
+    accent-color: var(--color-rosa);
+  }
+}

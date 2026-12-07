@@ -34,8 +34,19 @@ export type ScannedRoutes = {
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.entrarPorCodigo': { paramsTuple?: []; params?: {} }
+    'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.entrar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.sair': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.estado': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.sincronizar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.mensagem': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
+    'event_stream': { paramsTuple?: []; params?: {} }
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
@@ -52,8 +63,11 @@ export type ScannedRoutes = {
     'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.sincronizar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
+    'event_stream': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
@@ -70,8 +84,11 @@ export type ScannedRoutes = {
     'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.sincronizar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
     'admin.videos.index': { paramsTuple?: []; params?: {} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
+    'event_stream': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -82,6 +99,13 @@ export type ScannedRoutes = {
     'seguidores.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.entrarPorCodigo': { paramsTuple?: []; params?: {} }
+    'salas.entrar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.estado': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'salas.mensagem': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
   }
   DELETE: {
     'session.destroy': { paramsTuple?: []; params?: {} }
@@ -90,6 +114,7 @@ export type ScannedRoutes = {
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'salas.sair': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
   }
   PUT: {
     'perfis.update': { paramsTuple?: []; params?: {} }

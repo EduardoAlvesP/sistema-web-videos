@@ -8,7 +8,7 @@
 */
 
 import { middleware } from '#start/kernel'
-import { throttleAuth } from '#start/limiter'
+import { throttleAuth, throttleChatSala } from '#start/limiter'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
@@ -109,6 +109,37 @@ router
       .delete('reviews/:id/excluir', [controllers.Reviews, 'destroy'])
       .where('id', router.matchers.number())
       .as('reviews.destroy')
+
+    // T36: watch party. Formato do código conferido aqui; código que não existe -> 404.
+    const codigo = { match: /^[A-Za-z0-9]{6}$/ }
+    router
+      .post('videos/:id/sala', [controllers.Salas, 'store'])
+      .where('id', router.matchers.number())
+      .as('salas.store')
+    // campo "colar código" do detalhe do vídeo (o código vem no corpo, não na URL)
+    router.post('sala/entrar', [controllers.Salas, 'entrarPorCodigo']).as('salas.entrarPorCodigo')
+    router.get('sala/:codigo', [controllers.Salas, 'show']).where('codigo', codigo).as('salas.show')
+    router
+      .post('sala/:codigo/entrar', [controllers.Salas, 'entrar'])
+      .where('codigo', codigo)
+      .as('salas.entrar')
+    router
+      .delete('sala/:codigo/sair', [controllers.Salas, 'sair'])
+      .where('codigo', codigo)
+      .as('salas.sair')
+    router
+      .post('sala/:codigo/estado', [controllers.Salas, 'estado'])
+      .where('codigo', codigo)
+      .as('salas.estado')
+    router
+      .get('sala/:codigo/estado', [controllers.Salas, 'sincronizar'])
+      .where('codigo', codigo)
+      .as('salas.sincronizar')
+    router
+      .post('sala/:codigo/mensagem', [controllers.Salas, 'mensagem'])
+      .where('codigo', codigo)
+      .use(throttleChatSala)
+      .as('salas.mensagem')
   })
   .use(middleware.auth())
 

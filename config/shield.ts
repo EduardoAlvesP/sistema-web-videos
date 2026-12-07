@@ -36,7 +36,9 @@ const shieldConfig = defineConfig({
       // 'unsafe-eval': o Alpine avalia as expressões (x-data, x-on...) com new Function.
       // Para tirar, trocar pelo build CSP do Alpine (@alpinejs/csp), que exige mover a
       // lógica inline para Alpine.data(...). Sem script inline: nada de 'unsafe-inline'.
-      scriptSrc: ["'self'", "'unsafe-eval'"],
+      // https://www.youtube.com: IFrame API do YouTube (iframe_api + www-widgetapi), usada
+      // pela watch party (T36) para controlar play/pause/seek do player.
+      scriptSrc: ["'self'", "'unsafe-eval'", 'https://www.youtube.com'],
       // 'unsafe-inline': ainda há atributos style="..." nas views (player 16:9 no
       // detalhe do vídeo, espaçamento dos disquetes) e o Vite injeta <style> em dev.
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
@@ -49,6 +51,7 @@ const shieldConfig = defineConfig({
       imgSrc: ["'self'", 'data:', 'https:', 'https://i.ytimg.com', 'https://img.youtube.com'],
       // player embed do YouTube
       frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      // 'self' também cobre o SSE da watch party (EventSource em /__transmit/events)
       connectSrc: ["'self'", ...viteHmr],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],

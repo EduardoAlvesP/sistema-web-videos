@@ -1,0 +1,280 @@
+{{--
+  Watch party (T36). Três situações na mesma view:
+  - encerrada: aviso + link para o vídeo (não é 404);
+  - quem ainda não entrou: convite com a tecla "Entrar na sala" (sem chat nem presentes);
+  - participante: player + chat. O JS (resources/js/sala.js) lê os data-* da raiz.
+  Nada de <script> aqui: o CSP não aceita script inline.
+--}}
+@layouts.app({ title: `Sala ${sala.codigo}` })
+  <div class="page max-w-[1168px]">
+    @if(encerrada)
+      <section class="mx-auto flex w-full max-w-[560px] flex-col" aria-labelledby="sala-titulo">
+        <span class="aba font-mono">{{ `SALA ${sala.codigo}` }}</span>
+        <div class="box flex flex-col gap-4 p-6">
+          <h1 id="sala-titulo" class="font-display text-2xl">Sessão encerrada</h1>
+          <p class="text-apagado">
+            Todo mundo saiu desta sala, então a sessão acabou.
+            <strong class="text-tinta">{{ sala.video.titulo }}</strong>
+            continua no acervo.
+          </p>
+          <div>
+            @link({
+              route: 'videos.show',
+              routeParams: { id: sala.videoId },
+              class: 'btn btn--primary',
+            })
+              Ir para o vídeo
+            @end
+          </div>
+        </div>
+      </section>
+    @elseif(!participante)
+      <section class="mx-auto flex w-full max-w-[560px] flex-col" aria-labelledby="sala-titulo">
+        <span class="aba font-mono">{{ `SALA ${sala.codigo}` }}</span>
+        <div class="box flex flex-col gap-4 p-6">
+          <img
+            src="{{ sala.video.capa }}"
+            alt=""
+            class="aspect-video w-full border-2 border-tinta bg-tinta object-cover"
+          />
+          <h1 id="sala-titulo" class="font-display text-2xl leading-tight break-words">
+            {{ sala.video.titulo }}
+          </h1>
+          <p class="text-apagado">
+            Esta é uma sessão para assistir junto: o host comanda o vídeo e todo mundo acompanha, com chat. Entre para ver quem está aqui.
+          </p>
+          @form({
+            route: 'salas.entrar',
+            routeParams: { codigo: sala.codigo },
+            method: 'POST',
+          })
+            @!button({ text: 'Entrar na sala', type: 'submit', block: true })
+          @end
+        </div>
+      </section>
+    @else
+      <div
+        class="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]"
+        data-sala
+        data-codigo="{{ sala.codigo }}"
+        data-youtube-id="{{ sala.video.youtubeId }}"
+        data-eu="{{ auth.user.id }}"
+        data-host-id="{{ sala.hostId }}"
+        data-csrf="{{ csrfToken }}"
+        data-url-estado="{{ urlFor('salas.estado', { codigo: sala.codigo }) }}"
+        data-url-mensagem="{{ urlFor('salas.mensagem', { codigo: sala.codigo }) }}"
+        data-sincronia="{{ sincroniaJson }}"
+      >
+        {{-- Coluna do player --}}
+        <section class="flex min-w-0 flex-col" aria-labelledby="sala-titulo">
+          <span class="aba font-mono">{{ `SALA ${sala.codigo}` }}</span>
+          <div class="box p-3.5">
+            <div class="sala-player">
+              {{-- o YT.Player troca este div pelo iframe; até lá, a capa --}}
+              <div id="sala-player" class="absolute inset-0">
+                <img src="{{ sala.video.capa }}" alt="" class="h-full w-full object-cover" />
+              </div>
+              {{-- tampa o iframe: ninguém clica direto no YouTube (o host usa os controles abaixo) --}}
+              <div class="absolute inset-0" aria-hidden="true"></div>
+              {{-- autoplay com som precisa de um clique: a sessão começa aqui --}}
+              <div class="sala-player__entrar" data-entrar-sessao>
+                @!button({
+                  text: 'Entrar na sessão',
+                  type: 'button',
+                  'data-entrar-sessao-botao': true,
+                })
+                <p class="max-w-[320px] text-center text-sm text-papel">
+                  O navegador só deixa tocar com som depois de um clique seu.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <span
+              class="border-2 border-tinta bg-tinta px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-papel"
+              data-etiqueta-papel
+            >
+              {{ souHost ? 'VOCÊ É O HOST' : 'SEGUINDO O HOST' }}
+            </span>
+            <h1 id="sala-titulo" class="min-w-0 flex-1 text-lg font-bold break-words">
+              @link({
+                route: 'videos.show',
+                routeParams: { id: sala.videoId },
+                class: 'hover:text-rosa',
+              })
+                {{ sala.video.titulo }}
+              @end
+            </h1>
+          </div>
+          {{-- Controles: só o host vê (o JS troca se o comando mudar de mão) --}}
+          <div
+            class="mt-4 flex items-center gap-3"
+            data-controles-host
+            {{ souHost ? '' : 'hidden' }}
+          >
+            <button
+              type="button"
+              class="btn btn--primary btn--sm mb-0 w-[110px]"
+              data-play
+              disabled
+            >
+              Play
+            </button>
+            <label for="sala-progresso" class="sr-only">Posição do vídeo</label>
+            <input
+              id="sala-progresso"
+              type="range"
+              min="0"
+              max="0"
+              step="1"
+              value="0"
+              class="sala-progresso min-w-0 flex-1"
+              data-progresso
+              disabled
+            />
+            <span class="font-mono text-sm font-bold whitespace-nowrap" data-tempo>
+              0:00 / 0:00
+            </span>
+          </div>
+          <p class="mt-4 text-sm text-apagado" data-aviso-seguindo {{ souHost ? 'hidden' : '' }}>
+            O host comanda o play, a pausa e os pulos; o seu player acompanha sozinho.
+          </p>
+          {{-- Conexão em tempo real caiu --}}
+          <div
+            class="alert alert--destructive mt-4 w-auto max-w-none"
+            role="alert"
+            data-conexao
+            hidden
+          >
+            <div class="alert__body">
+              <p class="alert__title" data-conexao-texto>A conexão com a sala caiu.</p>
+              <p class="alert__description">Sem ela o vídeo e o chat não se atualizam.</p>
+            </div>
+            @!button({
+              text: 'Reconectar',
+              type: 'button',
+              variant: 'secondary',
+              size: 'sm',
+              class: 'mb-0',
+              'data-reconectar': true,
+            })
+          </div>
+          {{-- Rodapé da sala --}}
+          <div class="mt-8 flex flex-wrap items-start gap-x-3 gap-y-2 border-t-2 border-tinta pt-5">
+            @form({
+              route: 'salas.sair',
+              routeParams: { codigo: sala.codigo },
+              method: 'POST',
+              'data-form-sair': true,
+            })
+              @!button({ text: 'Sair da sessão', type: 'submit', variant: 'secondary' })
+            @end
+            {{-- mesmo fluxo do detalhe do vídeo (T11); abre em outra aba para não largar a sessão --}}
+            @form({
+              route: 'registros.store',
+              routeParams: { id: sala.videoId },
+              method: 'POST',
+              target: '_blank',
+            })
+              @!button({ text: 'Marcar como assistido', type: 'submit' })
+            @end
+
+            <p class="w-full text-sm text-apagado">
+              "Marcar como assistido" abre o vídeo em outra aba com o registro de hoje; você continua na sessão. Nota e review dá para pôr lá.
+            </p>
+          </div>
+        </section>
+        {{-- Coluna lateral: presentes + chat --}}
+        <aside class="flex min-w-0 flex-col gap-8">
+          <section class="flex flex-col" aria-labelledby="presentes-titulo">
+            <span id="presentes-titulo" class="aba">
+              Na sala
+              <span class="font-mono" data-presentes-total>({{ presentes.length }})</span>
+            </span>
+            <ul class="box flex flex-col p-3" data-presentes>
+              @each(pessoa in presentes)
+                <li class="flex items-center gap-3 border-b border-lilas py-2 last:border-b-0">
+                  @if(pessoa.foto)
+                    <img
+                      src="{{ pessoa.foto }}"
+                      alt=""
+                      referrerpolicy="no-referrer"
+                      class="size-9 shrink-0 border-2 border-tinta object-cover"
+                    />
+                  @else
+                    @!avatar({
+                      initials: pessoa.iniciais,
+                      'aria-hidden': 'true',
+                      class:
+                        'flex size-9 shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-mono text-sm font-bold text-papel',
+                    })
+                  @end
+
+                  <span class="min-w-0 flex-1 truncate font-semibold">{{ pessoa.nome }}</span>
+                  @if(pessoa.id === sala.hostId)
+                    <span class="font-mono text-xs font-bold text-rosa">HOST</span>
+                  @end
+                </li>
+              @end
+            </ul>
+          </section>
+
+          <section class="flex flex-col" aria-labelledby="chat-titulo">
+            <span id="chat-titulo" class="aba">Chat</span>
+            <div class="box flex flex-col gap-3 p-3">
+              <ol
+                class="flex max-h-[420px] min-h-[160px] flex-col gap-2.5 overflow-y-auto pr-1"
+                aria-live="polite"
+                data-mensagens
+              >
+                @each(mensagem in mensagens)
+                  <li class="ficha ficha--compacta" data-mensagem-id="{{ mensagem.id }}">
+                    <p class="flex items-baseline justify-between gap-2">
+                      <span class="truncate font-bold">{{ mensagem.user.nome }}</span>
+                      <time
+                        class="font-mono text-xs text-apagado"
+                        datetime="{{ mensagem.createdAt.toISO() }}"
+                      >
+                        {{ mensagem.createdAt.toFormat('HH:mm') }}
+                      </time>
+                    </p>
+                    <p class="break-words whitespace-pre-line">{{ mensagem.texto }}</p>
+                  </li>
+                @end
+              </ol>
+              <p
+                class="text-sm text-apagado"
+                data-chat-vazio
+                {{ mensagens.length ? 'hidden' : '' }}
+              >
+                Ninguém falou nada ainda.
+              </p>
+              @form({
+                route: 'salas.mensagem',
+                routeParams: { codigo: sala.codigo },
+                method: 'POST',
+                class: 'flex flex-col gap-2',
+                'data-form-chat': true,
+              })
+                @field.root({ name: 'texto' })
+                  @!field.label({ text: 'Mensagem', class: 'sr-only' })
+                  @!textarea.control({
+                    rows: 2,
+                    maxlength: 500,
+                    required: true,
+                    placeholder: 'Escreva para a sala',
+                  })
+                  @!field.error()
+                @end
+
+                <p class="text-sm font-bold text-erro" role="alert" data-chat-erro hidden></p>
+                @!button({ text: 'Enviar', type: 'submit', size: 'sm', block: true })
+              @end
+            </div>
+          </section>
+        </aside>
+      </div>
+    @end
+  </div>
+@end

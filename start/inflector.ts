@@ -14,3 +14,4 @@ import string from '@adonisjs/core/helpers/string'
 string.pluralize.addIrregularRule('canal', 'canais')
 string.pluralize.addIrregularRule('interacao', 'interacoes')
 string.pluralize.addIrregularRule('seguidor', 'seguidores')
+string.pluralize.addIrregularRule('mensagem', 'mensagens')

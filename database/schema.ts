@@ -120,6 +120,21 @@ export class ListaSchema extends BaseModel {
   declare userId: number
 }
 
+export class MensagensSalaSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'salaId', 'texto', 'userId'] as const
+  $columns = MensagensSalaSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare salaId: number
+  @column()
+  declare texto: string
+  @column()
+  declare userId: number
+}
+
 export class RegistroSchema extends BaseModel {
   static $columns = ['createdAt', 'dataAssistido', 'id', 'nota', 'updatedAt', 'userId', 'videoId'] as const
   $columns = RegistroSchema.$columns
@@ -152,6 +167,44 @@ export class ReviewSchema extends BaseModel {
   declare texto: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class SalaParticipanteSchema extends BaseModel {
+  static $columns = ['entrouEm', 'saiuEm', 'salaId', 'userId'] as const
+  $columns = SalaParticipanteSchema.$columns
+  @column.dateTime()
+  declare entrouEm: DateTime
+  @column.dateTime()
+  declare saiuEm: DateTime | null
+  @column({ isPrimary: true })
+  declare salaId: number
+  @column()
+  declare userId: number
+}
+
+export class SalaSchema extends BaseModel {
+  static $columns = ['atualizadoEm', 'codigo', 'createdAt', 'encerradaEm', 'estado', 'hostId', 'id', 'segundo', 'updatedAt', 'videoId'] as const
+  $columns = SalaSchema.$columns
+  @column.dateTime()
+  declare atualizadoEm: DateTime
+  @column()
+  declare codigo: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare encerradaEm: DateTime | null
+  @column()
+  declare estado: string
+  @column()
+  declare hostId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare segundo: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare videoId: number
 }
 
 export class SeguidorSchema extends BaseModel {
