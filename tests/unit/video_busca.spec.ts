@@ -73,7 +73,8 @@ test.group('Buscar vídeos (T10)', (group) => {
     const resposta = await client.get('/videos').qs({ q: 'zzz' }).loginAs(user)
     resposta.assertStatus(200)
     resposta.assertTextIncludes('Nenhum vídeo encontrado')
-    resposta.assertTextIncludes('0 resultados')
+    // T27: com filtro ativo, a contagem vem no resumo da busca
+    resposta.assertTextIncludes('0 vídeos com')
   })
 
   test('paginação mantém o q', async ({ client, assert }) => {
@@ -82,7 +83,7 @@ test.group('Buscar vídeos (T10)', (group) => {
 
     const p1 = await client.get('/videos').qs({ q: 'gato' }).loginAs(user)
     assert.lengthOf(linhas(p1.text()), 20)
-    assert.include(p1.text(), '21 resultados')
+    assert.include(p1.text(), '21 vídeos com')
     assert.match(p1.text(), /\/videos\?(q=gato&(amp;)?page=2|page=2&(amp;)?q=gato)/)
 
     const p2 = await client.get('/videos').qs({ q: 'gato', page: 2 }).loginAs(user)

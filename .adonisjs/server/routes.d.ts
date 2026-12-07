@@ -16,6 +16,9 @@ export type ScannedRoutes = {
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.store': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.tags': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tags.index': { paramsTuple?: []; params?: {} }
+    'tags.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'videos.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'registros.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -57,6 +60,8 @@ export type ScannedRoutes = {
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tags.index': { paramsTuple?: []; params?: {} }
+    'tags.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
     'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -78,6 +83,8 @@ export type ScannedRoutes = {
     'videos.index': { paramsTuple?: []; params?: {} }
     'videos.create': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'tags.index': { paramsTuple?: []; params?: {} }
+    'tags.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'watchlist.index': { paramsTuple?: []; params?: {} }
     'perfis.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -117,6 +124,7 @@ export type ScannedRoutes = {
     'salas.sair': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
   }
   PUT: {
+    'videos.tags': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.update': { paramsTuple?: []; params?: {} }
     'favoritos.sync': { paramsTuple?: []; params?: {} }
   }

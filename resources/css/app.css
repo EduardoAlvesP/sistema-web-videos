@@ -425,3 +425,23 @@
     accent-color: var(--color-rosa);
   }
 }
+
+/* ==========================================================================
+   Tags (T27)
+   ========================================================================== */
+@layer components {
+  /* etiqueta de tag: borda 2px tinta, fundo branco, mono 14px */
+  .etiqueta {
+    @apply inline-flex items-center gap-1.5 border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm text-tinta;
+  }
+  a.etiqueta:hover {
+    @apply text-rosa;
+  }
+  .etiqueta--ativa,
+  a.etiqueta--ativa:hover {
+    @apply bg-rosa text-white;
+  }
+  .etiqueta__total {
+    @apply text-xs opacity-70;
+  }
+}

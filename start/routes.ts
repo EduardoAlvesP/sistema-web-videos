@@ -43,6 +43,13 @@ router
       .get('videos/:id', [controllers.Videos, 'show'])
       .where('id', router.matchers.number())
       .as('videos.show')
+    // T27: tags do vídeo (PUT via method spoofing) e páginas de tag
+    router
+      .put('videos/:id/tags', [controllers.Videos, 'tags'])
+      .where('id', router.matchers.number())
+      .as('videos.tags')
+    router.get('tags', [controllers.Tags, 'index']).as('tags.index')
+    router.get('tags/:slug', [controllers.Tags, 'show']).as('tags.show')
     router
       .delete('videos/:id', [controllers.Videos, 'destroy'])
       .where('id', router.matchers.number())

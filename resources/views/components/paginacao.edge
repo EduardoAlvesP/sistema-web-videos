@@ -1,0 +1,18 @@
+{{-- Anterior / Página X de Y / Próxima. Props: pagina (paginador do Lucid). --}}
+@let(pagina = $props.get('pagina'))
+@if(pagina.hasPages)
+  <nav aria-label="Paginação" class="mt-10 flex flex-wrap items-center gap-4">
+    @if(pagina.currentPage > 1)
+      @link({ href: pagina.getPreviousPageUrl(), class: 'btn btn--secondary btn--sm' })
+        Anterior
+      @end
+    @end
+
+    <span class="font-mono text-sm">Página {{ pagina.currentPage }} de {{ pagina.lastPage }}</span>
+    @if(pagina.hasMorePages)
+      @link({ href: pagina.getNextPageUrl(), class: 'btn btn--secondary btn--sm' })
+        Próxima
+      @end
+    @end
+  </nav>
+@end

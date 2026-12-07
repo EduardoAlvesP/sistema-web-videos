@@ -7,12 +7,14 @@ import User from '#models/user'
 import Video from '#models/video'
 import FavoritoService from '#services/favorito_service'
 import SeguidorService from '#services/seguidor_service'
+import TagService from '#services/tag_service'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
 
 /**
  * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
  * (player e capa funcionam), ~20 registros com um rewatch, 8 reviews,
- * watchlist, a vitrine completa do admin e follows (com dois pares de amigos).
+ * watchlist, a vitrine completa do admin, follows (com dois pares de amigos) e
+ * 8 tags espalhadas pelos vídeos (T27).
  * Uso: `node ace db:seed`.
  *
  * T19 (feed): vídeos, registros e reviews nascem com created_at espalhados nos
@@ -185,6 +187,25 @@ export default class DemoSeeder extends BaseSeeder {
     ]
     for (const [quem, segue] of follows) {
       await seguidores.seguir(contas[quem].id, contas[segue].id)
+    }
+
+    // Tags (T27): 8 tags espalhadas pelo acervo. substituir() troca a lista inteira
+    // pela mesma, então rodar de novo não duplica nada.
+    const tags: Record<string, string> = {
+      'h6fcK_fRYaI': 'animação, filosofia',
+      'MBRqu0YOH14': 'animação, filosofia, ciência',
+      'pTn6Ewhb27k': 'física, ciência',
+      'iSNsgj1OCLA': 'matemática, ciência',
+      '97t7Xj_iBv0': 'física, engenharia, ciência',
+      'aircAruvnKk': 'matemática, inteligência artificial, programação',
+      'fNk_zzaMoSs': 'matemática',
+      'WUvTyaaNkzM': 'matemática',
+      'DHjqpvDnNGE': 'programação',
+      'zQnBQ4tB3ZA': 'programação',
+    }
+    const tagService = new TagService()
+    for (const [youtubeId, lista] of Object.entries(tags)) {
+      await tagService.substituir(v[youtubeId], lista)
     }
 
     this.resumo(Object.values(contas))

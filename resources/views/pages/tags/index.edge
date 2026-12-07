@@ -1,0 +1,31 @@
+@layouts.app({ title: 'Tags' })
+  <div class="page">
+    <h1 class="font-display text-[32px] leading-tight">Tags</h1>
+    <p class="mt-1 text-apagado">
+      Marcadas por quem publicou cada vídeo. As mais usadas vêm primeiro.
+    </p>
+    @if(tags.length)
+      <ul class="mt-6 flex flex-wrap gap-2.5" aria-label="Todas as tags">
+        @each(tag in tags)
+          <li>
+            @link({
+              route: 'tags.show',
+              routeParams: { slug: tag.slug },
+              class: 'etiqueta',
+            })
+              {{ tag.nome }}
+              <span class="etiqueta__total">{{ tag.$extras.videos_count }}</span>
+            @end
+          </li>
+        @end
+      </ul>
+    @else
+      <div class="box mt-6 max-w-[620px] p-6">
+        <p class="font-bold">Nenhuma tag ainda</p>
+        <p class="mt-2 text-apagado">
+          Quem publica um vídeo pode marcá-lo com tags na página do vídeo.
+        </p>
+      </div>
+    @end
+  </div>
+@end

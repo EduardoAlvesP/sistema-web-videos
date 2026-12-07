@@ -1,0 +1,41 @@
+@layouts.app({ title: `Tag ${tag.nome}` })
+  <div class="page">
+    <section class="flex min-w-0 flex-col" aria-labelledby="tag-titulo">
+      <span class="aba font-mono">{{ tag.nome }}</span>
+      <div class="box flex flex-wrap items-end justify-between gap-x-6 gap-y-3 p-5 sm:p-6">
+        <div class="min-w-0">
+          <h1 id="tag-titulo" class="font-display text-[28px] leading-tight break-words">
+            {{ `Vídeos marcados como ${tag.nome}` }}
+          </h1>
+          <p class="mt-1 font-mono text-sm text-apagado">
+            {{ `${videos.total} ${videos.total === 1 ? 'vídeo' : 'vídeos'}` }}
+          </p>
+        </div>
+        <p class="flex flex-wrap gap-x-4 gap-y-1">
+          @link({
+            route: 'videos.index',
+            routeOptions: { qs: { tag: tag.slug } },
+            class: 'il text-sm',
+          })
+            Filtrar na busca
+          @end
+          @link({ route: 'tags.index', class: 'il text-sm' })
+            Todas as tags
+          @end
+        </p>
+      </div>
+    </section>
+    @if(videos.length)
+      <ul class="mt-8 grid gap-7 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
+        @each(video in videos)
+          <li class="min-w-0">
+            @!videoCard({ video })
+          </li>
+        @end
+      </ul>
+    @else
+      <p class="mt-8 text-apagado">Nenhum vídeo nesta página.</p>
+    @end
+    @!paginacao({ pagina: videos })
+  </div>
+@end

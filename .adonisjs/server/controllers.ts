@@ -17,6 +17,7 @@ export const controllers = {
   Salas: () => import('#controllers/salas_controller'),
   Seguidores: () => import('#controllers/seguidores_controller'),
   Session: () => import('#controllers/session_controller'),
+  Tags: () => import('#controllers/tags_controller'),
   Videos: () => import('#controllers/videos_controller'),
   Watchlist: () => import('#controllers/watchlist_controller'),
 }
