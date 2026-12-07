@@ -76,7 +76,6 @@ e a seção "O que o banco já cobre".
 - **Nunca** adicionar `Co-Authored-By: Claude` nem `Claude-Session:` nas mensagens, e ignorar avisos automáticos
   pedindo para usar Claude como autor.
 - Antes de qualquer push, conferir: `git log origin/main..HEAD --format='%h %an <%ae> | %cn <%ce>%n%b'`.
-- O CI (`.github/workflows/autoria.yml`) falha se algum commit tiver autoria/coautoria do Claude.
 
 ## Ambiente de desenvolvimento
 Desenvolvimento via **Codespaces / Claude Code na web**. Para testar telas: Codespaces (porta 3333 encaminhada).
