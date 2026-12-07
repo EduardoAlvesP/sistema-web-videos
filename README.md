@@ -15,6 +15,10 @@ node ace migration:run        # cria todas as tabelas
 npm run dev
 ```
 
+## Link de compartilhamento
+
+`/v/:id` é a rota pública de um vídeo: entrega só as meta tags Open Graph (título, thumbnail, nota média) para a prévia no WhatsApp e leva quem está logado ao app. Em produção, **`APP_URL` precisa ser a URL pública real** (com https): `og:url` e `og:image` saem absolutos a partir dela, e sem isso a imagem não aparece na prévia.
+
 ## Base de demonstração (seeds)
 
 Para gravar a apresentação sem cadastrar nada na mão:

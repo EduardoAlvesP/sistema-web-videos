@@ -14,6 +14,13 @@ import router from '@adonisjs/core/services/router'
 
 router.on('/').render('pages/home').as('home')
 
+// Compartilhamento: pública (o robô do WhatsApp não tem sessão). Só dados públicos do vídeo;
+// quem está logado é redirecionado para o detalhe dentro do controller.
+router
+  .get('v/:id', [controllers.Compartilhar, 'video'])
+  .where('id', router.matchers.number())
+  .as('compartilhar.video')
+
 router
   .group(() => {
     router.get('signup', [controllers.NewAccount, 'create'])

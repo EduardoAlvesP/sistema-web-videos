@@ -39,6 +39,41 @@
             })
           @end
         </p>
+        {{-- Copiar link: URL absoluta do /v/:id. Se o clipboard falhar, seleciona o texto. --}}
+        <div
+          class="mt-2"
+          x-data="{
+            copiado: false,
+            timer: null,
+            async copiar() {
+            const campo = this.$refs.url
+            try {
+            await navigator.clipboard.writeText(campo.value)
+            } catch (e) {
+            campo.select()
+            try { document.execCommand('copy') } catch (e2) { return }
+            }
+            this.copiado = true
+            clearTimeout(this.timer)
+            this.timer = setTimeout(() => (this.copiado = false), 2000)
+            },
+            }"
+        >
+          <input
+            type="text"
+            readonly
+            tabindex="-1"
+            aria-hidden="true"
+            x-ref="url"
+            value="{{ urlAbsoluta(urlFor('compartilhar.video', { id: video.id })) }}"
+            class="sr-only"
+          />
+          <button type="button" class="il inline-flex items-center gap-1.5" x-on:click="copiar()">
+            @svg('lucide:link', { width: 15, height: 15, 'aria-hidden': 'true' })
+            <span x-text="copiado ? 'Copiado' : 'Copiar link'">Copiar link</span>
+          </button>
+          <span class="sr-only" aria-live="polite" x-text="copiado ? 'Link copiado' : ''"></span>
+        </div>
       </div>
       {{-- Coluna de dados e registro --}}
       <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">

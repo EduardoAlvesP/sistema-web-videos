@@ -42,6 +42,7 @@ Tamanhos: P = 1,5 dia-pessoa · M = 4 · P/M = 2,75. Sprint = 2 semanas = 10 dia
 | T34 | 2      | Fase 1    | Remover vídeo do acervo                                    | P    | Enviar vídeo; Detalhar vídeo            | Concluído | Item obrigatório da entrega. Admin sempre; quem publicou só enquanto ninguém mais registrou; dependentes saem por CASCADE                                                           |
 | T35 | 2      | Fase 1    | Factories e seeds de demonstração                          | P    | Marcar como assistido; Review           | Concluído | Extra "Factorys e Seeds". `node ace db:seed`; idempotente; não roda em produção                                                                                                     |
 | T36 | —      | Fase 2    | Watch party (assistir junto, playback sincronizado e chat) | M    | Detalhar vídeo; Marcar como assistido   | Concluído | Extra da matéria. Host comanda (IFrame API), SSE com @adonisjs/transmit no canal `sala/:codigo`, chat com limite de 10/min. Tabelas `salas`, `sala_participantes`, `mensagens_sala` |
+| T37 | —      | Acabamento | Título por página, Open Graph e link de compartilhamento | P    | Detalhar vídeo | Concluído | Extra (fora da planilha). `<title>` "Página · videoboxd" em todas as telas; meta OG/Twitter (`components/meta.edge`); rota pública `/v/:id` só com dados públicos do vídeo (logado vai direto ao detalhe); `noindex` fora da home; botão "Copiar link" no detalhe |
 
 ## Dependências entre os dois devs
 

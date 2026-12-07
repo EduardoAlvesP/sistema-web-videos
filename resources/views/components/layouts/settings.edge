@@ -9,7 +9,7 @@
   @layouts.settings({ title: 'Profile' })
 --}}
 @let(items = [])
-@layouts.app({ title: $props.get('title') ?? 'Settings' })
+@layouts.app({ title: $props.get('title') ?? 'Settings', og: $props.get('og') })
   @page({
     title: 'Settings',
     description: 'Manage your account settings and preferences.',

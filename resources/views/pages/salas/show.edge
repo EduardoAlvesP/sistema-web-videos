@@ -5,7 +5,7 @@
   - participante: player + chat. O JS (resources/js/sala.js) lê os data-* da raiz.
   Nada de <script> aqui: o CSP não aceita script inline.
 --}}
-@layouts.app({ title: `Sala ${sala.codigo}` })
+@layouts.app({ title: `Sala de ${sala.video.titulo}` })
   <div class="page max-w-[1168px]">
     @if(encerrada)
       <section class="mx-auto flex w-full max-w-[560px] flex-col" aria-labelledby="sala-titulo">

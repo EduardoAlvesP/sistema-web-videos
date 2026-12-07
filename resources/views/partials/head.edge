@@ -1,6 +1,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{{ pageTitle ? `${pageTitle} · videoboxd` : 'videoboxd' }}</title>
+{{-- noindex por padrão (telas autenticadas e compartilhamento); só a home passa indexavel: true --}}
+@if(!$props.get('indexavel'))
+  <meta name="robots" content="noindex" />
+@end
+@!meta({ og: $props.get('og') })
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
