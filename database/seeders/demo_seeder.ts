@@ -266,6 +266,11 @@ export default class DemoSeeder extends BaseSeeder {
       contas.ana.perfilConfig = modulos.paraSalvar([
         { tipo: 'grafico_videos' },
         { tipo: 'estatisticas' },
+        {
+          tipo: 'citacao',
+          texto: 'O universo não é obrigado a fazer sentido para você.',
+          fonte: 'Neil deGrasse Tyson',
+        },
         { tipo: 'review_destaque', criterio: 'comentarios' },
         { tipo: 'grafico_nota' },
         { tipo: 'atividade' },

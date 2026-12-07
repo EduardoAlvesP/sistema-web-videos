@@ -214,7 +214,11 @@ test.group('Perfil modular: perfil', (group) => {
     assert,
   }) => {
     const { dono, v1, v2 } = await criarCenario()
-    await salvarConfig(dono, TODOS_DE_DADOS)
+    await salvarConfig(dono, [
+      ...TODOS_DE_DADOS,
+      { tipo: 'citacao', texto: 'Uma frase.' },
+      { tipo: 'gif', url: 'https://exemplo.com/gato.gif' },
+    ])
     for (let i = 0; i < 40; i++) await registrar(dono.id, i % 2 ? v1.id : v2.id, i * 7, (i % 5) + 1)
 
     // conta as queries pelo evento db:query do Lucid, ligando o debug da transação global
@@ -234,7 +238,7 @@ test.group('Perfil modular: perfil', (group) => {
       transacao.debug = false
     }
     assert.isAbove(consultas, 0)
-    console.log(`perfil com ${TODOS_DE_DADOS.length} módulos: ${consultas} consultas`)
+    console.log(`perfil com 8 módulos: ${consultas} consultas`)
     assert.isAtMost(consultas, 25)
   })
 })
@@ -462,5 +466,123 @@ test.group('Perfil modular: tela de edição', (group) => {
     assert.deepEqual(visita.perfilConfig, { versao: 1, modulos: [{ tipo: 'mais_visto' }] })
     const outra = await client.put(`/perfil/modulos/${visita.id}`).withCsrfToken().loginAs(dono)
     outra.assertStatus(404)
+  })
+})
+
+test.group('Perfil modular: citação e GIF', (group) => {
+  group.setup(() => testUtils.httpServer().start())
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('citação aparece escapada, com quebra de linha e fonte', async ({ client, assert }) => {
+    const { dono, visita } = await criarCenario()
+    await salvarConfig(dono, [
+      { tipo: 'citacao', texto: '<script>alert(1)</script>\nsegunda linha', fonte: 'Ana & cia' },
+    ])
+    const html = secao(await paginaDoPerfil(client, dono.id, visita), 'citacao')!
+    assert.include(html, '&lt;script&gt;alert(1)&lt;/script&gt;')
+    assert.notInclude(html, '<script>alert(1)')
+    assert.include(html, 'whitespace-pre-line')
+    assert.include(html, 'Ana &amp; cia')
+  })
+
+  test('GIF: img com referrerpolicy, lazy e alt (informado ou padrão)', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita } = await criarCenario()
+    await salvarConfig(dono, [
+      { tipo: 'gif', url: 'https://exemplo.com/gato.gif', alt: 'Gato pulando' },
+      { tipo: 'gif', url: 'https://media.giphy.com/media/abc/giphy' },
+    ])
+    const html = await paginaDoPerfil(client, dono.id, visita)
+    const imgs = [
+      ...html.matchAll(/<img\s[^>]*src="https:\/\/(?:exemplo|media\.giphy)[^>]*>/g),
+    ].map((m) => m[0])
+    assert.lengthOf(imgs, 2)
+    for (const img of imgs) {
+      assert.include(img, 'referrerpolicy="no-referrer"')
+      assert.include(img, 'loading="lazy"')
+      assert.include(img, 'decoding="async"')
+    }
+    assert.include(imgs[0], 'alt="Gato pulando"')
+    assert.include(imgs[1], 'alt="Imagem escolhida por Ana Módulos"')
+    assert.include(html, 'Imagem indisponível')
+    assert.notInclude(html, 'onerror=')
+  })
+
+  test('URL maliciosa editada à mão no banco é descartada, não renderizada', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita } = await criarCenario()
+    await salvarConfig(dono, [
+      { tipo: 'gif', url: 'javascript:alert(1)' },
+      { tipo: 'gif', url: 'https://192.168.0.1/roteador.gif' },
+      { tipo: 'mais_visto' },
+    ])
+    const html = await paginaDoPerfil(client, dono.id, visita)
+    assert.deepEqual(tiposNaPagina(html), ['mais_visto'])
+    assert.notInclude(html, 'javascript:alert')
+    assert.notInclude(html, '192.168.0.1')
+  })
+
+  test('PUT com citação e GIF salva; erros voltam por posição', async ({ client, assert }) => {
+    const { dono } = await criarCenario()
+    const valido = await client
+      .put('/perfil/modulos')
+      .form(
+        corpo([
+          { tipo: 'citacao', texto: '  Oi  ', fonte: '' },
+          { tipo: 'gif', url: 'https://i.imgur.com/abc', alt: 'Meu gif' },
+        ])
+      )
+      .withCsrfToken()
+      .loginAs(dono)
+      .redirects(0)
+    valido.assertHeader('location', `/u/${dono.id}`)
+    await dono.refresh()
+    assert.deepEqual(dono.perfilConfig.modulos, [
+      { tipo: 'citacao', texto: 'Oi' },
+      { tipo: 'gif', url: 'https://i.imgur.com/abc', alt: 'Meu gif' },
+    ])
+
+    const invalido = await client
+      .put('/perfil/modulos')
+      .form(
+        corpo([
+          { tipo: 'gif', url: 'http://exemplo.com/a.gif' },
+          { tipo: 'citacao', texto: 'a'.repeat(201) },
+        ])
+      )
+      .withCsrfToken()
+      .loginAs(dono)
+      .redirects(0)
+    invalido.assertHeader('location', '/perfil/modulos')
+    invalido.assertFlashMessage('inputErrorsBag', {
+      'modulos.0.url': ['Use um link que comece com https://'],
+      'modulos.1.texto': ['A citação pode ter no máximo 200 caracteres.'],
+    })
+  })
+
+  test('tela de edição preserva os valores de citação e GIF ao voltar com erro', async ({
+    client,
+    assert,
+  }) => {
+    const { dono } = await criarCenario()
+    const resposta = await client
+      .get('/perfil/modulos')
+      .withFlashMessages({
+        modulos: [
+          { tipo: 'citacao', texto: 'Minha <frase>', fonte: 'eu' },
+          { tipo: 'gif', url: 'http://errado.com/a.gif', alt: 'x' },
+        ],
+        inputErrorsBag: { 'modulos.1.url': ['Use um link que comece com https://'] },
+      })
+      .loginAs(dono)
+    const html = resposta.text()
+    assert.match(html, /name="modulos\[0\]\[texto\]"[^>]*>\s*Minha &lt;frase&gt;<\/textarea>/)
+    assert.include(html, 'value="http://errado.com/a.gif"')
+    assert.include(html, 'aria-describedby="modulo-1-url-erro"')
+    assert.include(html, 'Use um link que comece com https://')
   })
 })

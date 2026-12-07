@@ -113,6 +113,13 @@ quem visita vê os módulos dele, entre a vitrine e os assistidos. Sem escolha, 
   tem a função pura `linha()`, que calcula coordenadas, trechos da linha e eixos; o template Edge só
   desenha. Cada gráfico tem `<title>`, `<desc>` e uma tabela oculta (para leitor de tela) com os
   mesmos números. Os 12 meses saem do Postgres com `generate_series` (uma consulta).
+- **GIF**: o servidor grava só a URL; não baixa nem faz proxy da imagem. Regras (função
+  `validarUrlImagem`, conferidas ao salvar **e de novo ao ler**): só `https`, até 500 caracteres,
+  sem usuário:senha, sem porta, host não pode ser IP, `localhost`, `.local` ou `.internal`; o caminho
+  termina em `.gif`, `.webp`, `.png`, `.jpg` ou `.jpeg`, ou o host é do Giphy, Tenor ou Imgur
+  (lista em `HOSTS_IMAGEM_PERMITIDOS`); `.svg` e `.html` são recusados sempre. A imagem sai com
+  `referrerpolicy="no-referrer"` e `loading="lazy"`; se não carregar, vira "Imagem indisponível".
+  Citação e alt são texto, sempre escapados pelo Edge.
 - Datas: `data_assistido` é `date`; "hoje" é o relógio do app (`TZ` do `.env`, UTC por padrão).
 - A duração total soma `videos.duracao_segundos` de cada registro; como o oEmbed não informa a
   duração, hoje esse número fica em 0 e o módulo avisa quantos registros não têm duração.

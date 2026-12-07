@@ -11,6 +11,8 @@ import { DateTime } from 'luxon'
  *
  *   { "versao": 1,
  *     "modulos": [ { "tipo": "atividade" },
+ *                  { "tipo": "citacao", "texto": "...", "fonte": "..." },
+ *                  { "tipo": "gif", "url": "https://...", "alt": "..." },
  *                  { "tipo": "review_destaque", "criterio": "curtidas" }, ... ] }
  *
  * Cada módulo é `{ tipo, ...campos do tipo }`. Os tipos, o rótulo, a largura na grade
@@ -131,6 +133,137 @@ export const MODULOS: Record<string, DefinicaoModulo> = {
       return { ok: true, valores: { criterio } }
     },
   },
+  citacao: {
+    rotulo: 'Citação',
+    genero: 'a',
+    descricao: 'Um trecho que você goste, com a fonte se quiser. Só texto.',
+    largura: 'meia',
+    maximo: 2,
+    campos: ['texto', 'fonte'],
+    inicial: { texto: '', fonte: '' },
+    validar(campos) {
+      const erros: Valores = {}
+      const citacao = texto(campos.texto)
+      const fonte = texto(campos.fonte)
+      if (!citacao) erros.texto = 'Escreva a citação.'
+      else if (citacao.length > LIMITES.citacao) {
+        erros.texto = `A citação pode ter no máximo ${LIMITES.citacao} caracteres.`
+      }
+      if (fonte.length > LIMITES.fonte) {
+        erros.fonte = `A fonte pode ter no máximo ${LIMITES.fonte} caracteres.`
+      }
+      if (Object.keys(erros).length) return { ok: false, erros }
+      const valores: Valores = { texto: citacao }
+      if (fonte) valores.fonte = fonte
+      return { ok: true, valores }
+    },
+  },
+  gif: {
+    rotulo: 'GIF',
+    genero: 'o',
+    descricao: 'Uma imagem ou GIF por link (Giphy, Tenor, Imgur ou .gif/.png/.jpg/.webp).',
+    largura: 'meia',
+    maximo: 2,
+    campos: ['url', 'alt'],
+    inicial: { url: '', alt: '' },
+    validar(campos) {
+      const erros: Valores = {}
+      const url = validarUrlImagem(campos.url)
+      const alt = texto(campos.alt)
+      if (!url.ok) erros.url = url.erro
+      if (alt.length > LIMITES.alt) {
+        erros.alt = `A descrição pode ter no máximo ${LIMITES.alt} caracteres.`
+      }
+      if (!url.ok || Object.keys(erros).length) return { ok: false, erros }
+      const valores: Valores = { url: url.url }
+      if (alt) valores.alt = alt
+      return { ok: true, valores }
+    },
+  },
+}
+
+/** Limites dos campos livres (a tela de edição usa os mesmos em maxlength). */
+export const LIMITES = { citacao: 200, fonte: 60, url: 500, alt: 80 }
+
+/**
+ * Hosts de imagem aceitos mesmo sem extensão no caminho (links do Giphy, Tenor e Imgur).
+ * Texto = host exato; RegExp = família de hosts (media0.giphy.com, media1.tenor.com...).
+ */
+export const HOSTS_IMAGEM_PERMITIDOS: ReadonlyArray<string | RegExp> = [
+  'giphy.com',
+  /^media\d*\.giphy\.com$/,
+  'tenor.com',
+  /^media\d*\.tenor\.com$/,
+  'c.tenor.com',
+  'i.imgur.com',
+]
+
+const EXTENSOES_IMAGEM = /\.(gif|webp|png|jpe?g)$/
+/** Recusadas mesmo num host permitido: SVG pode carregar script; HTML não é imagem. */
+const EXTENSOES_RECUSADAS = /\.(svgz?|html?|xhtml|js)$/
+
+/**
+ * Regras do link do módulo GIF (função PURA). A imagem nunca é baixada nem passa por proxy
+ * no servidor: só a URL é gravada, e o navegador de quem visita carrega direto do host
+ * (com referrerpolicy="no-referrer"). Por isso o link precisa ser https, sem usuário:senha,
+ * sem porta, e não pode apontar para IP ou rede local (evita usar o perfil para sondar a
+ * rede de quem visita). Passa se o caminho termina em extensão de imagem OU o host está em
+ * HOSTS_IMAGEM_PERMITIDOS. A leitura da config salva chama esta mesma função.
+ */
+export function validarUrlImagem(
+  valor: unknown
+): { ok: true; url: string } | { ok: false; erro: string } {
+  const url = texto(valor)
+  if (!url) return { ok: false, erro: 'Cole o link da imagem.' }
+  if (url.length > LIMITES.url) {
+    return { ok: false, erro: `O link pode ter no máximo ${LIMITES.url} caracteres.` }
+  }
+  if (/\s/.test(url) || !/^https:\/\//i.test(url)) {
+    return { ok: false, erro: 'Use um link que comece com https://' }
+  }
+
+  let partes: URL
+  try {
+    partes = new URL(url)
+  } catch {
+    return { ok: false, erro: 'Esse link não é válido. Copie o endereço da imagem de novo.' }
+  }
+  if (partes.protocol !== 'https:') {
+    return { ok: false, erro: 'Use um link que comece com https://' }
+  }
+  if (partes.username || partes.password) {
+    return { ok: false, erro: 'Tire o usuário e a senha do link.' }
+  }
+  if (partes.port && partes.port !== '443') {
+    return { ok: false, erro: 'Use um link sem número de porta.' }
+  }
+
+  const host = partes.hostname.toLowerCase().replace(/\.$/, '')
+  const ehIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')
+  const local =
+    !host.includes('.') ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  if (ehIp || local) {
+    return {
+      ok: false,
+      erro: 'Use o endereço de um site, não um IP nem um endereço local.',
+    }
+  }
+
+  const caminho = partes.pathname.toLowerCase()
+  const hostPermitido = HOSTS_IMAGEM_PERMITIDOS.some((h) =>
+    typeof h === 'string' ? h === host : h.test(host)
+  )
+  if (EXTENSOES_RECUSADAS.test(caminho) || !(EXTENSOES_IMAGEM.test(caminho) || hostPermitido)) {
+    return {
+      ok: false,
+      erro: 'Use um link https que termine em .gif, .webp, .png, .jpg ou .jpeg, ou que venha do Giphy, Tenor ou Imgur.',
+    }
+  }
+  return { ok: true, url }
 }
 
 /** Perfil sem config (NULL) mostra estes, nesta ordem. */

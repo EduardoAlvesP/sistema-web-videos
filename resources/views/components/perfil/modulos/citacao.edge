@@ -1,0 +1,12 @@
+{{--
+  Módulo citacao: texto livre (1 a 200 caracteres, só texto) e fonte opcional. Sempre
+  escapado pelo Edge ({{ }}), quebras de linha preservadas com whitespace-pre-line.
+  Props: modulo ({ texto, fonte? }).
+--}}
+@let(modulo = $props.get('modulo'))
+<figure class="border-l-4 border-rosa pl-4">
+  <blockquote class="text-base break-words whitespace-pre-line">{{ modulo.texto }}</blockquote>
+  @if(modulo.fonte)
+    <figcaption class="mt-3 font-mono text-sm text-apagado">{{ modulo.fonte }}</figcaption>
+  @end
+</figure>

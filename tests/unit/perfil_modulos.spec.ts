@@ -6,6 +6,7 @@ import PerfilModulosService, {
   nivel,
   PADRAO,
   sequencias,
+  validarUrlImagem,
 } from '#services/perfil_modulos_service'
 import { nomeCategoria } from '#services/categorias_youtube'
 import { test } from '@japa/runner'
@@ -277,5 +278,99 @@ test.group('Perfil modular: funções puras', () => {
       grade.celulas.map((c) => c.titulo),
       'Nenhum vídeo em 01/01/2026'
     )
+  })
+})
+
+test.group('Perfil modular: citação e GIF (sem HTTP)', () => {
+  test('citação: vazia e 201 caracteres rejeitam, 200 passa (após trim)', ({ assert }) => {
+    for (const texto of ['', '   ', 'a'.repeat(201)]) {
+      assert.isFalse(service.normalizar([{ tipo: 'citacao', texto }]).ok, `"${texto.length}"`)
+    }
+    assert.deepEqual(service.normalizar([{ tipo: 'citacao', texto: `  ${'a'.repeat(200)}  ` }]), {
+      ok: true,
+      modulos: [{ tipo: 'citacao', texto: 'a'.repeat(200) }],
+    })
+    const fonteLonga = service.normalizar([{ tipo: 'citacao', texto: 'oi', fonte: 'f'.repeat(61) }])
+    assert.isFalse(fonteLonga.ok)
+    assert.deepEqual(service.normalizar([{ tipo: 'citacao', texto: 'oi', fonte: ' Ana ' }]), {
+      ok: true,
+      modulos: [{ tipo: 'citacao', texto: 'oi', fonte: 'Ana' }],
+    })
+  })
+
+  test('citação e GIF: no máximo 2 de cada', ({ assert }) => {
+    const tres = service.normalizar([
+      { tipo: 'citacao', texto: 'a' },
+      { tipo: 'citacao', texto: 'b' },
+      { tipo: 'citacao', texto: 'c' },
+    ])
+    assert.isFalse(tres.ok)
+    if (tres.ok) return
+    assert.deepEqual(tres.erros, [
+      { posicao: 2, campo: 'tipo', mensagem: 'Citação pode aparecer no máximo 2 vezes.' },
+    ])
+  })
+
+  test('validarUrlImagem: aceita imagens em https e Giphy/Tenor/Imgur sem extensão', ({
+    assert,
+  }) => {
+    const aceitas = [
+      'https://exemplo.com/gato.gif',
+      'https://exemplo.com.br/a/b/foto.WEBP',
+      'https://cdn.exemplo.com/x.png?v=2',
+      'https://exemplo.com/foto.jpg',
+      'https://exemplo.com/foto.jpeg',
+      'https://exemplo.com:443/foto.jpeg',
+      'https://giphy.com/gifs/gato-pulando-abc123',
+      'https://media.giphy.com/media/abc123/giphy',
+      'https://media2.giphy.com/media/abc123/giphy',
+      'https://tenor.com/view/gato-123',
+      'https://media1.tenor.com/m/abc/gato',
+      'https://c.tenor.com/abc/gato',
+      'https://i.imgur.com/abc123',
+    ]
+    for (const url of aceitas) assert.isTrue(validarUrlImagem(url).ok, url)
+  })
+
+  test('validarUrlImagem: rejeita o que não é seguro ou não é imagem', ({ assert }) => {
+    const recusadas: Array<[string, string]> = [
+      ['http://exemplo.com/gato.gif', 'https://'],
+      ['javascript:alert(1)//x.gif', 'https://'],
+      ['data:image/gif;base64,R0lGODlhAQABAAAAACw=', 'https://'],
+      ['https://127.0.0.1/gato.gif', 'IP'],
+      ['https://[::1]/gato.gif', 'IP'],
+      ['https://localhost/gato.gif', 'IP'],
+      ['https://impressora.local/gato.gif', 'IP'],
+      ['https://servico.internal/gato.gif', 'IP'],
+      ['https://ana:segredo@exemplo.com/gato.gif', 'usuário e a senha'],
+      ['https://exemplo.com:8080/gato.gif', 'porta'],
+      [`https://exemplo.com/${'a'.repeat(477)}.gif`, '500 caracteres'],
+      ['https://exemplo.com/desenho.svg', 'Giphy, Tenor ou Imgur'],
+      ['https://exemplo.com/pagina.html', 'Giphy, Tenor ou Imgur'],
+      ['https://giphy.com/truque.svg', 'Giphy, Tenor ou Imgur'],
+      ['https://exemplo.com/gato', 'Giphy, Tenor ou Imgur'],
+      ['', 'Cole o link'],
+    ]
+    for (const [url, trecho] of recusadas) {
+      const resultado = validarUrlImagem(url)
+      assert.isFalse(resultado.ok, url)
+      if (!resultado.ok) assert.include(resultado.erro, trecho, url)
+    }
+    // 501 caracteres exatos (o de cima)
+    assert.lengthOf(`https://exemplo.com/${'a'.repeat(477)}.gif`, 501)
+  })
+
+  test('GIF malicioso salvo à mão no banco é descartado na leitura', ({ assert }) => {
+    const modulos = service.configDoUsuario({
+      perfilConfig: {
+        versao: 1,
+        modulos: [
+          { tipo: 'gif', url: 'javascript:alert(1)' },
+          { tipo: 'gif', url: 'https://10.0.0.1/x.gif' },
+          { tipo: 'gif', url: 'https://exemplo.com/ok.gif', alt: 'ok', onerror: 'x' },
+        ],
+      },
+    })
+    assert.deepEqual(modulos, [{ tipo: 'gif', url: 'https://exemplo.com/ok.gif', alt: 'ok' }])
   })
 })

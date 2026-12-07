@@ -93,4 +93,108 @@
       @end
     </div>
   @end
+  @if(linha.tipo === 'citacao')
+    <div class="field mt-3">
+      <label for="{{ idCampo('texto') }}" data-para="texto" class="field__label">Citação</label>
+      <textarea
+        id="{{ idCampo('texto') }}"
+        data-campo="texto"
+        name="{{ nome('texto') }}"
+        rows="3"
+        maxlength="200"
+        aria-invalid="{{ erro('texto') ? 'true' : 'false' }}"
+        {{
+          erro('texto')
+            ? html.attrs({ 'aria-describedby': `${idCampo('texto')}-erro` })
+            : ''
+        }}
+      >{{ valor('texto') }}</textarea>
+      <p class="field__hint">Só texto, até 200 caracteres.</p>
+      @if(erro('texto'))
+        <p id="{{ idCampo('texto') }}-erro" data-erro="texto" class="field__error">
+          {{ erro('texto')[0] }}
+        </p>
+      @end
+    </div>
+    <div class="field mt-3">
+      <label for="{{ idCampo('fonte') }}" data-para="fonte" class="field__label">
+        Fonte (opcional)
+      </label>
+      <input
+        id="{{ idCampo('fonte') }}"
+        data-campo="fonte"
+        name="{{ nome('fonte') }}"
+        class="field__input"
+        maxlength="60"
+        value="{{ valor('fonte') }}"
+        placeholder="escrita por…"
+        aria-invalid="{{ erro('fonte') ? 'true' : 'false' }}"
+        {{
+          erro('fonte')
+            ? html.attrs({ 'aria-describedby': `${idCampo('fonte')}-erro` })
+            : ''
+        }}
+      />
+      @if(erro('fonte'))
+        <p id="{{ idCampo('fonte') }}-erro" data-erro="fonte" class="field__error">
+          {{ erro('fonte')[0] }}
+        </p>
+      @end
+    </div>
+  @end
+  @if(linha.tipo === 'gif')
+    <div class="field mt-3">
+      <label for="{{ idCampo('url') }}" data-para="url" class="field__label">Link da imagem</label>
+      <input
+        id="{{ idCampo('url') }}"
+        data-campo="url"
+        name="{{ nome('url') }}"
+        type="url"
+        inputmode="url"
+        class="field__input"
+        maxlength="500"
+        value="{{ valor('url') }}"
+        placeholder="https://media.giphy.com/…"
+        aria-invalid="{{ erro('url') ? 'true' : 'false' }}"
+        {{
+          erro('url')
+            ? html.attrs({ 'aria-describedby': `${idCampo('url')}-erro` })
+            : ''
+        }}
+      />
+      <p class="field__hint">
+        Link https que termine em .gif, .webp, .png, .jpg ou .jpeg, ou do Giphy, Tenor ou Imgur.
+      </p>
+      @if(erro('url'))
+        <p id="{{ idCampo('url') }}-erro" data-erro="url" class="field__error">
+          {{ erro('url')[0] }}
+        </p>
+      @end
+    </div>
+    <div class="field mt-3">
+      <label for="{{ idCampo('alt') }}" data-para="alt" class="field__label">
+        Descrição da imagem (opcional)
+      </label>
+      <input
+        id="{{ idCampo('alt') }}"
+        data-campo="alt"
+        name="{{ nome('alt') }}"
+        class="field__input"
+        maxlength="80"
+        value="{{ valor('alt') }}"
+        aria-invalid="{{ erro('alt') ? 'true' : 'false' }}"
+        {{
+          erro('alt')
+            ? html.attrs({ 'aria-describedby': `${idCampo('alt')}-erro` })
+            : ''
+        }}
+      />
+      <p class="field__hint">Para quem usa leitor de tela. Até 80 caracteres.</p>
+      @if(erro('alt'))
+        <p id="{{ idCampo('alt') }}-erro" data-erro="alt" class="field__error">
+          {{ erro('alt')[0] }}
+        </p>
+      @end
+    </div>
+  @end
 </li>

@@ -1,0 +1,29 @@
+{{--
+  Módulo gif: imagem por link (regras em validarUrlImagem, revalidadas na leitura).
+  O servidor não baixa nem faz proxy da imagem: o navegador carrega direto do host, sem
+  enviar o endereço do perfil (referrerpolicy="no-referrer"). Contêiner 16:9 com
+  object-fit: contain, para a imagem nunca quebrar o layout. Se falhar ao carregar, vira
+  "Imagem indisponível" (Alpine; sem onerror inline, que a CSP bloquearia).
+  Props: modulo ({ url, alt? }), perfil.
+--}}
+@let(modulo = $props.get('modulo'))
+@let(alt = modulo.alt || `Imagem escolhida por ${$props.get('perfil').nome}`)
+<div
+  class="relative flex aspect-video w-full items-center justify-center overflow-hidden border-2 border-tinta bg-lilas"
+  x-data="{ falhou: false }"
+>
+  <img
+    src="{{ modulo.url }}"
+    alt="{{ alt }}"
+    loading="lazy"
+    decoding="async"
+    referrerpolicy="no-referrer"
+    class="h-full w-full object-contain"
+    x-show="!falhou"
+    x-on:error="falhou = true"
+    x-init="if ($el.complete && $el.naturalWidth === 0 && $el.currentSrc) falhou = true"
+  />
+  <p x-show="falhou" x-cloak class="px-4 text-center font-mono text-sm font-bold">
+    Imagem indisponível
+  </p>
+</div>
