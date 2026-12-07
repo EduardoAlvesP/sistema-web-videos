@@ -3,7 +3,7 @@
   e um cartão com dados públicos do vídeo. Sem reviews, sem usuários.
 --}}
 @layouts.marketing({ title: video.titulo, og })
-  <main class="mx-auto flex max-w-[640px] flex-col px-4 py-12 sm:px-6">
+  <div class="mx-auto flex max-w-[640px] flex-col px-4 py-12 sm:px-6">
     <span class="aba">{{ video.canal ? video.canal.nome : '—' }}</span>
     <article class="box p-4 sm:p-6">
       <img
@@ -35,5 +35,5 @@
         @end
       </div>
     </article>
-  </main>
+  </div>
 @end

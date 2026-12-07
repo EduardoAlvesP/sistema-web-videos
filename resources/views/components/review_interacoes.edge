@@ -14,7 +14,7 @@
 
 <div
   class="mt-4 flex flex-col gap-3 border-t-2 border-tinta pt-3 leading-normal"
-  x-data="{ comentando: {{ comErro ? 'true' : 'false' }} }"
+  x-data="{ comentando: {{ comErro ? 'true' : 'false' }}, fechar() { this.comentando = false; this.$nextTick(() => this.$refs.abrir.focus()) } }"
 >
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
     @if(!minha)
@@ -27,7 +27,11 @@
         <button
           type="submit"
           class="btn btn--sm mb-0 {{ info.curtiu ? 'btn--primary' : 'btn--secondary' }}"
-          aria-pressed="{{ info.curtiu ? 'true' : 'false' }}"
+          aria-label="{{
+            info.curtiu
+              ? `Remover curtida da review de ${review.registro.user.nome}`
+              : `Curtir a review de ${review.registro.user.nome}`
+          }}"
         >
           {{ info.curtiu ? 'Curtida' : 'Curtir' }}
         </button>
@@ -45,6 +49,9 @@
       type="button"
       class="btn btn--secondary btn--sm mb-0 ml-auto"
       x-show="!comentando"
+      x-ref="abrir"
+      aria-controls="form-comentario-{{ review.id }}"
+      aria-label="Comentar na review de {{ review.registro.user.nome }}"
       @click="comentando = true; $nextTick(() => $refs.texto.focus())"
     >
       Comentar
@@ -96,6 +103,7 @@
             })
               @!button({
                 text: 'Excluir',
+                'aria-label': `Excluir o comentário de ${comentario.user.nome}`,
                 type: 'submit',
                 variant: 'secondary',
                 size: 'sm',
@@ -112,8 +120,10 @@
     routeParams: { id: review.id },
     method: 'POST',
     class: 'flex flex-col gap-2',
+    id: `form-comentario-${review.id}`,
     'x-show': 'comentando',
     'x-cloak': true,
+    '@keydown.escape': 'fechar()',
   })
     <label for="comentario-{{ review.id }}" class="field__label">Seu comentário</label>
     <div class="field">
@@ -124,15 +134,20 @@
         maxlength="500"
         x-ref="texto"
         aria-invalid="{{ erros.length ? 'true' : 'false' }}"
+        {{ erros.length ? `aria-describedby=comentario-${review.id}-erro` : '' }}
       >{{ comErro ? old('texto') || '' : '' }}</textarea>
     </div>
-    @each(erro in erros)
-      <p class="field__error">{{ erro }}</p>
+    @if(erros.length)
+      <div id="comentario-{{ review.id }}-erro">
+        @each(erro in erros)
+          <p class="field__error">{{ erro }}</p>
+        @end
+      </div>
     @end
 
     <div class="flex flex-wrap gap-2">
       @!button({ text: 'Comentar', type: 'submit', size: 'sm', class: 'mb-0' })
-      <button type="button" class="btn btn--secondary btn--sm mb-0" @click="comentando = false">
+      <button type="button" class="btn btn--secondary btn--sm mb-0" @click="fechar()">
         Cancelar
       </button>
     </div>

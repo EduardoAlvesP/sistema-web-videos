@@ -13,7 +13,11 @@
     ? `Isso apaga junto ${registros} ${registros === 1 ? 'registro' : 'registros'} e ${reviews} ${reviews === 1 ? 'review' : 'reviews'}.`
     : 'Nenhum registro ou review será apagado junto.')
 
-<div x-data="{ confirmando: false }" class="{{ $props.get('class') ?? '' }}">
+<div
+  x-data="{ confirmando: false, fechar() { this.confirmando = false; this.$nextTick(() => this.$refs.abrir.focus()) } }"
+  @keydown.escape="if (confirmando) fechar()"
+  class="{{ $props.get('class') ?? '' }}"
+>
   <div x-show="!confirmando">
     @!button({
       text: $props.get('texto') ?? 'Remover do acervo',
@@ -22,7 +26,8 @@
       size,
       class: 'mb-0 text-erro',
       'x-on:click': 'confirmando = true; $nextTick(() => $refs.cancelar.focus())',
-      'aria-haspopup': 'true',
+      'aria-haspopup': 'dialog',
+      'x-ref': 'abrir',
     })
   </div>
   <div
@@ -45,7 +50,7 @@
         size: 'sm',
         class: 'mb-0',
         'x-ref': 'cancelar',
-        'x-on:click': 'confirmando = false',
+        'x-on:click': 'fechar()',
       })
       @form({ route: 'videos.destroy', routeParams: { id: video.id }, method: 'POST' })
         @if($props.get('voltar'))

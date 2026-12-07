@@ -29,7 +29,7 @@
             href: `https://www.youtube.com/watch?v=${video.youtubeId}`,
             target: '_blank',
             rel: 'noopener noreferrer',
-            class: 'il inline-flex items-center gap-1.5',
+            class: 'il inline-flex items-center gap-1.5 max-sm:py-3',
           })
             Ver no YouTube
             @svg('lucide:external-link', {
@@ -68,7 +68,11 @@
             value="{{ urlAbsoluta(urlFor('compartilhar.video', { id: video.id })) }}"
             class="sr-only"
           />
-          <button type="button" class="il inline-flex items-center gap-1.5" x-on:click="copiar()">
+          <button
+            type="button"
+            class="il inline-flex items-center gap-1.5 max-sm:py-3"
+            x-on:click="copiar()"
+          >
             @svg('lucide:link', { width: 15, height: 15, 'aria-hidden': 'true' })
             <span x-text="copiado ? 'Copiado' : 'Copiar link'">Copiar link</span>
           </button>
@@ -224,6 +228,7 @@
                     })
                       @!button({
                         text: 'Remover',
+                        'aria-label': `Remover o registro de ${registro.dataAssistido.toFormat('dd/MM/yyyy')}`,
                         type: 'submit',
                         variant: 'secondary',
                         size: 'sm',
@@ -290,14 +295,14 @@
           <nav aria-label="Filtrar reviews" class="flex flex-wrap items-end gap-x-1.5">
             @each(aba in abas.itens)
               @if(abas.filtro === aba.chave)
-                <a href="{{ aba.url }}" aria-current="page" class="aba">
+                <a href="{{ aba.url }}" aria-current="page" class="aba max-sm:min-h-11">
                   {{ aba.rotulo }}
                   <span class="font-mono">({{ aba.total }})</span>
                 </a>
               @else
                 <a
                   href="{{ aba.url }}"
-                  class="aba mb-0 border-b-2 bg-papel font-semibold text-apagado hover:text-tinta"
+                  class="aba mb-0 border-b-2 bg-papel font-semibold text-apagado hover:text-tinta max-sm:min-h-11"
                 >
                   {{ aba.rotulo }}
                   <span class="font-mono">({{ aba.total }})</span>
@@ -347,6 +352,7 @@
                           })
                             @!button({
                               text: 'Excluir',
+                              'aria-label': 'Excluir a sua review',
                               type: 'submit',
                               variant: 'secondary',
                               size: 'sm',
@@ -411,7 +417,7 @@
             id="tags"
             class="mt-14 scroll-mt-6"
             aria-labelledby="tags-titulo"
-            x-data="{ editando: {{ errosTags ? 'true' : 'false' }} }"
+            x-data="{ editando: {{ errosTags ? 'true' : 'false' }}, fechar() { this.editando = false; this.$nextTick(() => this.$refs.abrir.focus()) } }"
           >
             <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 id="tags-titulo" class="font-display text-xl">Tags</h2>
@@ -420,6 +426,8 @@
                   type="button"
                   class="btn btn--secondary btn--sm mb-0"
                   x-show="!editando"
+                  x-ref="abrir"
+                  aria-controls="form-tags"
                   @click="editando = true; $nextTick(() => $refs.campoTags.focus())"
                 >
                   Editar tags
@@ -451,8 +459,10 @@
                 routeParams: { id: video.id },
                 method: 'POST',
                 class: 'box flex max-w-[560px] flex-col gap-4 p-4',
+                id: 'form-tags',
                 'x-show': 'editando',
                 'x-cloak': true,
+                '@keydown.escape': 'fechar()',
               })
                 @field.root({ name: 'tags', id: 'campo-tags' })
                   @!field.label({ text: 'Tags (separadas por vírgula, até 5)' })
@@ -471,11 +481,7 @@
 
                 <div class="flex flex-wrap gap-2">
                   @!button({ text: 'Salvar', type: 'submit', size: 'sm', class: 'mb-0' })
-                  <button
-                    type="button"
-                    class="btn btn--secondary btn--sm mb-0"
-                    @click="editando = false"
-                  >
+                  <button type="button" class="btn btn--secondary btn--sm mb-0" @click="fechar()">
                     Cancelar
                   </button>
                 </div>

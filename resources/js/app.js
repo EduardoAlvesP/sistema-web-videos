@@ -10,9 +10,12 @@ Alpine.data('alert', function () {
       setTimeout(() => {
         this.isVisible = true
       }, 80)
-      setTimeout(() => {
-        this.dismiss()
-      }, 5000)
+      // só o aviso de sucesso some sozinho; erro fica até a pessoa fechar
+      if (this.$el.hasAttribute('data-autodispensar')) {
+        setTimeout(() => {
+          this.dismiss()
+        }, 8000)
+      }
     },
   }
 })

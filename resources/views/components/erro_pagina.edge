@@ -3,7 +3,7 @@
   Props: codigo, titulo, texto, tom ('erro' deixa o código em vermelho).
   Slot: as saídas (links e teclas).
 --}}
-<main id="conteudo" class="flex justify-center px-4 py-16">
+<div class="flex justify-center px-4 py-16">
   <article class="box w-full max-w-[580px] p-6 sm:p-10">
     <span
       class="border-2 px-2.5 py-0.5 font-mono font-bold {{ $props.get('tom') === 'erro' ? 'border-erro text-erro' : 'border-tinta' }}"
@@ -14,4 +14,4 @@
     <p class="mt-3 text-apagado">{{ $props.get('texto') }}</p>
     <div class="mt-7 flex flex-wrap items-center gap-3">{{{ await $slots.main() }}}</div>
   </article>
-</main>
+</div>

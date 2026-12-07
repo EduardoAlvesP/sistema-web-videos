@@ -72,7 +72,7 @@ test.group('Reviews: filtro amigos/todos (T17)', (group) => {
     for (const texto of ['Review da Ana', 'Review da Bia', 'Review do Caio', 'Review da Duda']) {
       resposta.assertTextIncludes(texto)
     }
-    resposta.assertTextIncludes('aria-current="page" class="aba"')
+    resposta.assertTextIncludes('aria-current="page" class="aba max-sm:min-h-11"')
     resposta.assertTextIncludes('(4)') // Todas
     resposta.assertTextIncludes('(2)') // De quem eu sigo
     resposta.assertTextIncludes(`href="/videos/${video.id}?reviews=amigos#reviews"`)

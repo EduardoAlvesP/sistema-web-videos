@@ -6,6 +6,7 @@
     @stack('dumper')
   </head>
   <body class="min-h-screen bg-papel text-tinta font-sans">
+    <a href="#conteudo" class="pular">Pular para o conteúdo</a>
     <header class="bg-tinta text-papel">
       <div
         class="mx-auto flex min-h-[84px] max-w-[1168px] items-center justify-between gap-4 px-4 sm:px-6"
@@ -30,7 +31,7 @@
         </div>
       </div>
     </header>
-    {{{ await $slots.main() }}}
+    <main id="conteudo" tabindex="-1">{{{ await $slots.main() }}}</main>
     @include('partials/flash_alerts')
   </body>
 </html>
