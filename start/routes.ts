@@ -34,6 +34,8 @@ router
       .as('dashboard')
     router.delete('logout', [controllers.Session, 'destroy'])
 
+    router.get('feed', [controllers.Feed, 'index']).as('feed.index')
+
     router.get('videos', [controllers.Videos, 'index']).as('videos.index')
     router.get('videos/novo', [controllers.Videos, 'create']).as('videos.create')
     router.post('videos', [controllers.Videos, 'store']).as('videos.store')

@@ -4,8 +4,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 const POR_PAGINA = 20
 
-/** Destino aceito no campo "voltar": só as listas de seguidores/seguindo (nada de URL externa). */
-const VOLTAR_PERMITIDO = /^\/u\/\d+\/(seguidores|seguindo)(\?page=\d+)?$/
+/**
+ * Destino aceito no campo "voltar": as listas de seguidores/seguindo e o feed (sugestões
+ * do estado vazio, T19). Nada de URL externa.
+ */
+const VOLTAR_PERMITIDO = /^(\/u\/\d+\/(seguidores|seguindo)(\?page=\d+)?|\/feed)$/
 
 /**
  * SeguidoresController: seguir, deixar de seguir e as listas (T15).

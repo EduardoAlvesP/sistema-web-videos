@@ -4,6 +4,7 @@
   (ex.: "Vídeos" não fica ativo em "Enviar vídeo").
 --}}
 @let(nav = [
+  { label: 'Feed', route: 'feed.index', exact: true },
   { label: 'Vídeos', route: 'videos.index', inativoEm: ['videos.create'] },
   { label: 'Enviar vídeo', route: 'videos.create', exact: true },
   { label: 'Minha lista', route: 'watchlist.index', exact: true },
@@ -56,7 +57,9 @@
             
             
             
+            
             Sair
+
 
 
 

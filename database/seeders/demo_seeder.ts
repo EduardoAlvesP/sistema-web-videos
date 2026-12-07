@@ -15,6 +15,11 @@ import { SENHA_PADRAO } from '#database/factories/user_factory'
  * watchlist, a vitrine completa do admin e follows (com dois pares de amigos).
  * Uso: `node ace db:seed`.
  *
+ * T19 (feed): vídeos, registros e reviews nascem com created_at espalhados nos
+ * últimos ~40 dias (vídeo de manhã, registro à noite), para o feed intercalar os
+ * dois tipos. Base criada antes disso guarda as datas antigas (o seeder não mexe
+ * no que já existe): para ver o feed espalhado, `node ace migration:fresh --seed`.
+ *
  * NÃO roda em produção: `environment` abaixo limita a development e testing
  * (o Lucid pula o seeder em qualquer outro NODE_ENV). Os testes não chamam
  * db:seed, então a contagem de usuários do teste do admin não muda.
@@ -50,41 +55,46 @@ export default class DemoSeeder extends BaseSeeder {
       davi: await this.conta('davi@videoboxd.test', { nome: 'Davi Rocha' }),
     }
 
-    // Canais e vídeos reais, conferidos no oEmbed do YouTube.
+    // Canais e vídeos reais, conferidos no oEmbed do YouTube. [id, título, quem arquivou, dias atrás].
     // duracao_segundos fica vazio: o oEmbed não informa (mesmo caminho do "Enviar vídeo").
     const acervo = [
       {
         canal: { youtubeId: '@kurzgesagt', nome: 'Kurzgesagt – In a Nutshell' },
         categoria: 'Educação',
         videos: [
-          ['h6fcK_fRYaI', 'The Egg - A Short Story', 'admin'],
-          ['MBRqu0YOH14', 'Optimistic Nihilism', 'ana'],
+          ['h6fcK_fRYaI', 'The Egg - A Short Story', 'admin', 41],
+          ['MBRqu0YOH14', 'Optimistic Nihilism', 'ana', 19],
         ],
       },
       {
         canal: { youtubeId: '@veritasium', nome: 'Veritasium' },
         categoria: 'Educação',
         videos: [
-          ['pTn6Ewhb27k', 'Why No One Has Measured The Speed Of Light', 'ana'],
-          ['iSNsgj1OCLA', 'The Riddle That Seems Impossible Even If You Know The Answer', 'admin'],
-          ['97t7Xj_iBv0', 'Why Machines That Bend Are Better', 'carla'],
+          ['pTn6Ewhb27k', 'Why No One Has Measured The Speed Of Light', 'ana', 16],
+          [
+            'iSNsgj1OCLA',
+            'The Riddle That Seems Impossible Even If You Know The Answer',
+            'admin',
+            9,
+          ],
+          ['97t7Xj_iBv0', 'Why Machines That Bend Are Better', 'carla', 12],
         ],
       },
       {
         canal: { youtubeId: '@3blue1brown', nome: '3Blue1Brown' },
         categoria: 'Educação',
         videos: [
-          ['aircAruvnKk', 'But what is a neural network? | Deep learning chapter 1', 'bruno'],
-          ['fNk_zzaMoSs', 'Vectors | Chapter 1, Essence of linear algebra', 'admin'],
-          ['WUvTyaaNkzM', 'The essence of calculus', 'carla'],
+          ['aircAruvnKk', 'But what is a neural network? | Deep learning chapter 1', 'bruno', 14],
+          ['fNk_zzaMoSs', 'Vectors | Chapter 1, Essence of linear algebra', 'admin', 8],
+          ['WUvTyaaNkzM', 'The essence of calculus', 'carla', 10],
         ],
       },
       {
         canal: { youtubeId: '@Fireship', nome: 'Fireship' },
         categoria: 'Ciência e tecnologia',
         videos: [
-          ['DHjqpvDnNGE', 'JavaScript in 100 Seconds', 'bruno'],
-          ['zQnBQ4tB3ZA', 'TypeScript in 100 Seconds', 'bruno'],
+          ['DHjqpvDnNGE', 'JavaScript in 100 Seconds', 'bruno', 31],
+          ['zQnBQ4tB3ZA', 'TypeScript in 100 Seconds', 'bruno', 29],
         ],
       },
     ] as const
@@ -92,7 +102,7 @@ export default class DemoSeeder extends BaseSeeder {
     const v: Record<string, Video> = {}
     for (const item of acervo) {
       const canal = await Canal.firstOrCreate({ youtubeId: item.canal.youtubeId }, item.canal)
-      for (const [youtubeId, titulo, quem] of item.videos) {
+      for (const [youtubeId, titulo, quem, diasAtras] of item.videos) {
         v[youtubeId] = await Video.firstOrCreate(
           { youtubeId },
           {
@@ -101,6 +111,8 @@ export default class DemoSeeder extends BaseSeeder {
             publicadoPor: contas[quem].id,
             categoriaYoutube: item.categoria,
             thumbnail: `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
+            // T19: arquivado de manhã; os registros do mesmo dia caem à noite (feed intercalado)
+            createdAt: this.momento(diasAtras, 9),
           }
         )
       }
@@ -217,15 +229,29 @@ export default class DemoSeeder extends BaseSeeder {
             videoId,
             nota,
             dataAssistido: DateTime.now().minus({ days: diasAtras }).startOf('day'),
+            // T19: created_at espalhado (é a data que o feed usa), à noite do dia assistido
+            createdAt: this.momento(diasAtras, 19 + (userId % 4)),
           })
         )
       }
 
       for (const [i, linha] of grupo.entries()) {
         const texto = linha[4]
-        if (texto) await Review.firstOrCreate({ registroId: existentes[i].id }, { texto })
+        if (texto) {
+          await Review.firstOrCreate(
+            { registroId: existentes[i].id },
+            { texto, createdAt: existentes[i].createdAt.plus({ minutes: 20 }) }
+          )
+        }
       }
     }
+  }
+
+  /** `dias` atrás, na hora `hora` (minutos variam para não empatar). */
+  private momento(dias: number, hora: number) {
+    return DateTime.now()
+      .minus({ days: dias })
+      .set({ hour: hora, minute: (dias * 7) % 60, second: 0, millisecond: 0 })
   }
 
   private resumo(contas: User[]) {
