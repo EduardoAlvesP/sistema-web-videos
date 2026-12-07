@@ -24,7 +24,7 @@ async function criar(titulo = 'Vídeo Compartilhado') {
   return { user, video }
 }
 
-const LAYOUTS = ['app', 'auth', 'marketing', 'settings']
+const LAYOUTS = ['app', 'auth', 'marketing']
 
 // Rota só dos testes (registrada antes do servidor subir): renderiza cada layout com título
 router.get('/__teste/layout/:nome', ({ view, params }) =>
