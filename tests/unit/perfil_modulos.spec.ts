@@ -3,8 +3,10 @@ import PerfilModulosService, {
   formatarTempoTotal,
   gradeAtividade,
   janelaAtividade,
+  MODULOS,
   nivel,
   PADRAO,
+  rotuloReview,
   sequencias,
   validarUrlImagem,
 } from '#services/perfil_modulos_service'
@@ -372,5 +374,80 @@ test.group('Perfil modular: citação e GIF (sem HTTP)', () => {
       },
     })
     assert.deepEqual(modulos, [{ tipo: 'gif', url: 'https://exemplo.com/ok.gif', alt: 'ok' }])
+  })
+})
+
+test.group('Perfil modular: citação em linha própria e destaque manual (sem HTTP)', () => {
+  test('citação é largura cheia no registry e continua com no máximo 2', ({ assert }) => {
+    assert.equal(MODULOS.citacao.largura, 'cheia')
+    assert.equal(MODULOS.citacao.maximo, 2)
+  })
+
+  test('review_destaque manual: reviewId inteiro positivo é obrigatório', ({ assert }) => {
+    assert.deepEqual(
+      service.normalizar([{ tipo: 'review_destaque', criterio: 'manual', reviewId: ' 12 ' }]),
+      { ok: true, modulos: [{ tipo: 'review_destaque', criterio: 'manual', reviewId: 12 }] }
+    )
+    for (const reviewId of [undefined, '', '0', '-3', '1.5', 'abc', '99999999999', 0, 2.5]) {
+      const resultado = service.normalizar([
+        { tipo: 'atividade' },
+        { tipo: 'review_destaque', criterio: 'manual', reviewId },
+      ])
+      assert.deepEqual(
+        resultado,
+        {
+          ok: false,
+          erros: [{ posicao: 1, campo: 'reviewId', mensagem: 'Escolha uma das suas reviews.' }],
+        },
+        String(reviewId)
+      )
+    }
+  })
+
+  test('reviewId junto com curtidas ou comentários é descartado', ({ assert }) => {
+    assert.deepEqual(
+      service.normalizar([{ tipo: 'review_destaque', criterio: 'curtidas', reviewId: '7' }]),
+      { ok: true, modulos: [{ tipo: 'review_destaque', criterio: 'curtidas' }] }
+    )
+    assert.deepEqual(
+      service.normalizar([{ tipo: 'review_destaque', criterio: 'comentarios', reviewId: 7 }]),
+      { ok: true, modulos: [{ tipo: 'review_destaque', criterio: 'comentarios' }] }
+    )
+  })
+
+  test('leitura: formato antigo sem reviewId continua; manual sem id é ignorado', ({ assert }) => {
+    assert.deepEqual(
+      service.lerConfig({
+        versao: 1,
+        modulos: [{ tipo: 'review_destaque', criterio: 'comentarios' }, { tipo: 'atividade' }],
+      }),
+      [{ tipo: 'review_destaque', criterio: 'comentarios' }, { tipo: 'atividade' }]
+    )
+    assert.deepEqual(
+      service.lerConfig({
+        versao: 1,
+        modulos: [
+          { tipo: 'review_destaque', criterio: 'manual', reviewId: 5 },
+          { tipo: 'mais_visto' },
+        ],
+      }),
+      [{ tipo: 'review_destaque', criterio: 'manual', reviewId: 5 }, { tipo: 'mais_visto' }]
+    )
+    assert.deepEqual(
+      service.lerConfig({
+        versao: 1,
+        modulos: [{ tipo: 'review_destaque', criterio: 'manual' }, { tipo: 'mais_visto' }],
+      }),
+      [{ tipo: 'mais_visto' }]
+    )
+  })
+
+  test('rotuloReview: título, data e começo do texto em ~50 caracteres', ({ assert }) => {
+    const data = DateTime.fromISO('2026-03-04')
+    assert.equal(rotuloReview('Vídeo', data, 'Curta.'), 'Vídeo, 04/03/2026, Curta.')
+    assert.equal(
+      rotuloReview('Vídeo', data, `${'a'.repeat(30)}\n\n${'b'.repeat(40)}`),
+      `Vídeo, 04/03/2026, ${'a'.repeat(30)} ${'b'.repeat(19)}…`
+    )
   })
 })

@@ -72,7 +72,13 @@ async function paginaDoPerfil(client: ApiClient, id: number, quem: User) {
   return resposta.text()
 }
 
-async function salvarConfig(user: User, modulos: Array<Record<string, string>>) {
+/** HTML da tela "Editar módulos" de `quem`. */
+async function telaDeEdicao(client: ApiClient, quem: User) {
+  const resposta = await client.get('/perfil/modulos').loginAs(quem)
+  return resposta.text()
+}
+
+async function salvarConfig(user: User, modulos: Array<Record<string, string | number>>) {
   user.perfilConfig = { versao: 1, modulos }
   await user.save()
 }
@@ -584,5 +590,305 @@ test.group('Perfil modular: citação e GIF', (group) => {
     assert.include(html, 'value="http://errado.com/a.gif"')
     assert.include(html, 'aria-describedby="modulo-1-url-erro"')
     assert.include(html, 'Use um link que comece com https://')
+  })
+})
+
+/** Review do `userId` no vídeo, com `curtidas` curtidas e `comentarios` comentários. */
+async function criarReview(
+  userId: number,
+  videoId: number,
+  texto: string,
+  opcoes: { diasAtras?: number; curtidores?: number[]; comentadores?: number[] } = {}
+) {
+  const registro = await registrar(userId, videoId, opcoes.diasAtras ?? 1, 4)
+  const review = await Review.create({ registroId: registro.id, texto })
+  if (opcoes.diasAtras) {
+    const quando = DateTime.now().minus({ days: opcoes.diasAtras }).toSQL()
+    await db.from('reviews').where('id', review.id).update({ created_at: quando })
+  }
+  for (const id of opcoes.curtidores ?? []) {
+    await db.table('curtidas_review').insert({ review_id: review.id, user_id: id })
+  }
+  const agora = DateTime.now().toSQL()
+  for (const id of opcoes.comentadores ?? []) {
+    await db.table('comentarios').insert({
+      review_id: review.id,
+      user_id: id,
+      texto: 'oi',
+      created_at: agora,
+      updated_at: agora,
+    })
+  }
+  return review
+}
+
+test.group('Perfil modular: citação em linha própria', (group) => {
+  group.setup(() => testUtils.httpServer().start())
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('citação ocupa a linha inteira e não estica (h-fit, self-start)', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita } = await criarCenario()
+    await salvarConfig(dono, [
+      { tipo: 'mais_visto' },
+      { tipo: 'citacao', texto: 'x'.repeat(200), fonte: 'Fonte' },
+      { tipo: 'estatisticas' },
+    ])
+    const html = await paginaDoPerfil(client, dono.id, visita)
+    const abertura = html.match(/data-modulo-tipo="citacao"\s+class="([^"]*)"/)![1]
+    assert.include(abertura, 'lg:col-span-2')
+    assert.include(abertura, 'h-fit')
+    assert.include(abertura, 'self-start')
+    const citacao = secao(html, 'citacao')!
+    // o cartão não estica (sem flex-1) e o texto quebra palavra comprida
+    assert.notMatch(citacao, /class="modulo [^"]*flex-1/)
+    assert.include(citacao, 'break-words')
+    assert.include(citacao, 'max-w-[70ch]')
+    assert.include(citacao, 'text-lg/normal')
+    // sem quebra de linha entre a tag e o texto (whitespace-pre-line mostraria linha em branco)
+    assert.match(citacao, /<blockquote [^>]*>x{200}<\/blockquote>/)
+    assert.match(citacao, /<figcaption class="[^"]*text-right[^"]*font-mono/)
+  })
+})
+
+test.group('Perfil modular: review em destaque escolhida', (group) => {
+  group.setup(() => testUtils.httpServer().start())
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('modo manual válido salva o reviewId e o perfil mostra aquela review', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita, v1, v2 } = await criarCenario()
+    // a mais curtida é outra: o modo manual mostra a escolhida mesmo assim
+    await criarReview(dono.id, v1.id, 'A mais curtida', { curtidores: [visita.id] })
+    const escolhida = await criarReview(dono.id, v2.id, 'A <escolhida> por mim')
+
+    const resposta = await client
+      .put('/perfil/modulos')
+      .form(
+        corpo([{ tipo: 'review_destaque', criterio: 'manual', reviewId: String(escolhida.id) }])
+      )
+      .withCsrfToken()
+      .loginAs(dono)
+      .redirects(0)
+    resposta.assertHeader('location', `/u/${dono.id}`)
+    await dono.refresh()
+    assert.deepEqual(dono.perfilConfig.modulos, [
+      { tipo: 'review_destaque', criterio: 'manual', reviewId: escolhida.id },
+    ])
+
+    const html = secao(await paginaDoPerfil(client, dono.id, visita), 'review_destaque')!
+    assert.include(html, 'A &lt;escolhida&gt; por mim')
+    assert.notInclude(html, 'A mais curtida')
+    assert.include(html, 'Vídeo Curto')
+    assert.include(html, '0 curtidas · 0 comentários')
+  })
+
+  test('carimbo do modo manual: singular e plural', async ({ client, assert }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    const outro = await User.create({ nome: 'Caio', email: 'caio@m.com', password: 'senha12345' })
+    const review = await criarReview(dono.id, v1.id, 'Texto', {
+      curtidores: [visita.id, outro.id],
+      comentadores: [visita.id],
+    })
+    await salvarConfig(dono, [{ tipo: 'review_destaque', criterio: 'manual', reviewId: review.id }])
+    const html = secao(await paginaDoPerfil(client, dono.id, visita), 'review_destaque')!
+    assert.include(html, '2 curtidas · 1 comentário')
+  })
+
+  test('review de outra pessoa, id inexistente ou sem id: mesmo erro na posição', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    const daVisita = await criarReview(visita.id, v1.id, 'Da Bia')
+
+    for (const reviewId of [String(daVisita.id), '999999', '']) {
+      const resposta = await client
+        .put('/perfil/modulos')
+        .form(
+          corpo([{ tipo: 'atividade' }, { tipo: 'review_destaque', criterio: 'manual', reviewId }])
+        )
+        .withCsrfToken()
+        .loginAs(dono)
+        .redirects(0)
+      resposta.assertHeader('location', '/perfil/modulos')
+      resposta.assertFlashMessage('inputErrorsBag', {
+        'modulos.1.reviewId': ['Escolha uma das suas reviews.'],
+      })
+    }
+    await dono.refresh()
+    assert.isNull(dono.perfilConfig)
+  })
+
+  test('posse junto com outros erros: todos voltam, na ordem da lista', async ({ assert }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    const daVisita = await criarReview(visita.id, v1.id, 'Da Bia')
+    const resultado = await new PerfilModulosService().normalizarDoUsuario(dono.id, [
+      { tipo: 'review_destaque', criterio: 'manual', reviewId: String(daVisita.id) },
+      { tipo: 'atividade' },
+      { tipo: 'atividade' },
+    ])
+    assert.deepEqual(resultado, {
+      ok: false,
+      erros: [
+        { posicao: 0, campo: 'reviewId', mensagem: 'Escolha uma das suas reviews.' },
+        { posicao: 2, campo: 'tipo', mensagem: 'Atividade pode aparecer no máximo 1 vez.' },
+      ],
+    })
+  })
+
+  test('reviewId enviado com criterio curtidas é descartado', async ({ client, assert }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    const daVisita = await criarReview(visita.id, v1.id, 'Da Bia')
+    await client
+      .put('/perfil/modulos')
+      .form(
+        corpo([{ tipo: 'review_destaque', criterio: 'curtidas', reviewId: String(daVisita.id) }])
+      )
+      .withCsrfToken()
+      .loginAs(dono)
+      .redirects(0)
+    await dono.refresh()
+    assert.deepEqual(dono.perfilConfig.modulos, [{ tipo: 'review_destaque', criterio: 'curtidas' }])
+  })
+
+  test('config antiga sem reviewId continua carregando', async ({ client, assert }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    await criarReview(dono.id, v1.id, 'Comentada', { comentadores: [visita.id] })
+    await salvarConfig(dono, [{ tipo: 'review_destaque', criterio: 'comentarios' }])
+    const html = secao(await paginaDoPerfil(client, dono.id, visita), 'review_destaque')!
+    assert.include(html, 'Comentada')
+    assert.include(html, '1 comentário')
+    assert.notInclude(html, 'curtida')
+  })
+
+  test('review escolhida e depois excluída: cai em "mais curtida" sem quebrar', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita, v1, v2 } = await criarCenario()
+    await criarReview(dono.id, v1.id, 'A mais curtida', { curtidores: [visita.id] })
+    const escolhida = await criarReview(dono.id, v2.id, 'Vai sumir')
+    await salvarConfig(dono, [
+      { tipo: 'review_destaque', criterio: 'manual', reviewId: escolhida.id },
+    ])
+    await escolhida.delete()
+
+    const resposta = await client.get(`/u/${dono.id}`).loginAs(visita)
+    resposta.assertStatus(200)
+    const html = secao(resposta.text(), 'review_destaque')!
+    assert.include(html, 'A mais curtida')
+    assert.include(html, '1 curtida')
+    assert.notInclude(html, 'Vai sumir')
+    assert.notInclude(html, 'comentário')
+  })
+
+  test('review excluída e nenhuma curtida: mostra o vazio de curtidas', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita, v1 } = await criarCenario()
+    const escolhida = await criarReview(dono.id, v1.id, 'Vai sumir')
+    await salvarConfig(dono, [
+      { tipo: 'review_destaque', criterio: 'manual', reviewId: escolhida.id },
+    ])
+    await escolhida.delete()
+    const resposta = await client.get(`/u/${dono.id}`).loginAs(visita)
+    resposta.assertStatus(200)
+    assert.include(secao(resposta.text(), 'review_destaque')!, 'Nenhuma review curtida ainda.')
+  })
+
+  test('review que mudou de dono no banco: cai no fallback', async ({ client, assert }) => {
+    const { dono, visita, v1, v2 } = await criarCenario()
+    await criarReview(dono.id, v1.id, 'A mais curtida', { curtidores: [visita.id] })
+    const escolhida = await criarReview(dono.id, v2.id, 'Agora é da Bia')
+    await salvarConfig(dono, [
+      { tipo: 'review_destaque', criterio: 'manual', reviewId: escolhida.id },
+    ])
+    await db.from('registros').where('id', escolhida.registroId).update({ user_id: visita.id })
+
+    const html = secao(await paginaDoPerfil(client, dono.id, visita), 'review_destaque')!
+    assert.include(html, 'A mais curtida')
+    assert.notInclude(html, 'Agora é da Bia')
+  })
+
+  test('tela de edição: só as reviews do dono, mais recentes primeiro, escapadas', async ({
+    client,
+    assert,
+  }) => {
+    const { dono, visita, v1, v2 } = await criarCenario()
+    await criarReview(dono.id, v1.id, 'Antiga <b>negrito</b>', { diasAtras: 10 })
+    await criarReview(dono.id, v2.id, `Recente ${'x'.repeat(80)}`, { diasAtras: 2 })
+    await criarReview(visita.id, v1.id, 'Review da Bia')
+    await salvarConfig(dono, [{ tipo: 'review_destaque', criterio: 'curtidas' }])
+
+    const html = await telaDeEdicao(client, dono)
+    assert.include(html, 'Escolher uma review')
+    assert.include(html, 'name="modulos[0][reviewId]"')
+    assert.include(html, 'x-show="criterio === \'manual\'"')
+    assert.notInclude(html, 'Review da Bia')
+    assert.notInclude(html, '<b>negrito')
+    assert.include(html, 'Antiga &lt;b&gt;negrito&lt;/b&gt;')
+    const recente = html.indexOf('Vídeo Curto, ')
+    const antiga = html.indexOf('Vídeo Longo, ')
+    assert.isAbove(recente, -1)
+    assert.isAbove(antiga, recente)
+    const dia = DateTime.now().minus({ days: 2 }).toFormat('dd/MM/yyyy')
+    assert.include(html, `Vídeo Curto, ${dia}, Recente ${'x'.repeat(42)}…`)
+    assert.notInclude(html, 'Você ainda não escreveu reviews.')
+  })
+
+  test('tela de edição: a review salva vem selecionada', async ({ client, assert }) => {
+    const { dono, v1 } = await criarCenario()
+    const review = await criarReview(dono.id, v1.id, 'Minha')
+    await salvarConfig(dono, [{ tipo: 'review_destaque', criterio: 'manual', reviewId: review.id }])
+    const html = await telaDeEdicao(client, dono)
+    assert.match(html, /<option\s+value="manual"\s+selected/)
+    assert.match(html, new RegExp(`<option\\s+value="${review.id}"\\s+selected`))
+  })
+
+  test('dono sem reviews vê a mensagem e não consegue salvar o modo manual', async ({
+    client,
+    assert,
+  }) => {
+    const { dono } = await criarCenario()
+    const html = await telaDeEdicao(client, dono)
+    assert.include(html, 'Você ainda não escreveu reviews.')
+    assert.match(html, /<option\s+value="manual"\s+disabled/)
+    assert.notInclude(html, '[reviewId]')
+
+    const resposta = await client
+      .put('/perfil/modulos')
+      .form(corpo([{ tipo: 'review_destaque', criterio: 'manual' }]))
+      .withCsrfToken()
+      .loginAs(dono)
+      .redirects(0)
+    resposta.assertHeader('location', '/perfil/modulos')
+    resposta.assertFlashMessage('inputErrorsBag', {
+      'modulos.0.reviewId': ['Escolha uma das suas reviews.'],
+    })
+    await dono.refresh()
+    assert.isNull(dono.perfilConfig)
+  })
+
+  test('voltando com erro no reviewId, a tela mostra o erro e preserva o modo', async ({
+    client,
+    assert,
+  }) => {
+    const { dono } = await criarCenario()
+    const resposta = await client
+      .get('/perfil/modulos')
+      .withFlashMessages({
+        modulos: [{ tipo: 'review_destaque', criterio: 'manual', reviewId: '' }],
+        inputErrorsBag: { 'modulos.0.reviewId': ['Escolha uma das suas reviews.'] },
+      })
+      .loginAs(dono)
+    const html = resposta.text()
+    assert.include(html, 'Escolha uma das suas reviews.')
+    assert.include(html, 'aria-describedby="modulo-0-reviewId-erro"')
   })
 })

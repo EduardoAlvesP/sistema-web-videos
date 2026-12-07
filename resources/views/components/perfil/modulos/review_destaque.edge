@@ -1,11 +1,14 @@
 {{--
   Módulo review_destaque: a review do dono com mais curtidas (criterio 'curtidas') ou mais
-  comentários ('comentarios'); só entra review com contagem >= 1. Ficha pautada.
-  Props: dados (PerfilModulosService.reviewDestaque), ehMeu, id.
+  comentários ('comentarios'), só com contagem >= 1; ou a review escolhida ('manual'), que
+  mostra as duas contagens mesmo zeradas. Se a escolhida sumiu, o service já devolveu o modo
+  'curtidas' (fallback). Ficha pautada.
+  Props: dados (PerfilModulosService.reviewDestaque / reviewEscolhida), ehMeu, id.
 --}}
 @let(d = $props.get('dados'))
 @let(r = d.review)
 @let(curtidas = d.criterio === 'curtidas')
+@let(manual = d.criterio === 'manual')
 @if(r)
   <article class="ficha min-w-0">
     <div class="flex items-start gap-3">
@@ -36,9 +39,11 @@
         class="inline-block -rotate-3 border-[3px] border-rosa bg-white px-2 font-mono text-sm leading-7 font-bold text-rosa"
       >
         {{
-          curtidas
-            ? `${r.qtd} ${r.qtd === 1 ? 'curtida' : 'curtidas'}`
-            : `${r.qtd} ${r.qtd === 1 ? 'comentário' : 'comentários'}`
+          manual
+            ? `${r.curtidas} ${r.curtidas === 1 ? 'curtida' : 'curtidas'} · ${r.comentarios} ${r.comentarios === 1 ? 'comentário' : 'comentários'}`
+            : curtidas
+              ? `${r.qtd} ${r.qtd === 1 ? 'curtida' : 'curtidas'}`
+              : `${r.qtd} ${r.qtd === 1 ? 'comentário' : 'comentários'}`
         }}
       </span>
       @link({

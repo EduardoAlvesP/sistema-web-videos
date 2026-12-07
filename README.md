@@ -94,14 +94,16 @@ O dono do perfil escolhe e ordena **módulos** em `/perfil/modulos` ("Editar mó
 quem visita vê os módulos dele, entre a vitrine e os assistidos. Sem escolha, vale o padrão
 (atividade, estatísticas, mais visto, review em destaque).
 
-| Módulo             | Largura | O que mostra                                                        |
-| ------------------ | ------- | ------------------------------------------------------------------- |
-| Atividade          | cheia   | grade de 53 semanas com os registros por dia (últimos 12 meses)     |
-| Vídeos por mês     | cheia   | linha com os vídeos registrados por mês                             |
-| Nota média por mês | cheia   | linha com a média das notas por mês (mês sem nota = lacuna)         |
-| Estatísticas       | meia    | vídeos, duração, nota média e distribuição, canal, sequência e mais |
-| Mais visto         | meia    | o vídeo mais reassistido, com o carimbo "ASSISTIDO N×"              |
-| Review em destaque | meia    | a review com mais curtidas ou mais comentários                      |
+| Módulo             | Largura | O que mostra                                                           |
+| ------------------ | ------- | ---------------------------------------------------------------------- |
+| Atividade          | cheia   | grade de 53 semanas com os registros por dia (últimos 12 meses)        |
+| Vídeos por mês     | cheia   | linha com os vídeos registrados por mês                                |
+| Nota média por mês | cheia   | linha com a média das notas por mês (mês sem nota = lacuna)            |
+| Estatísticas       | meia    | vídeos, duração, nota média e distribuição, canal, sequência e mais    |
+| Mais visto         | meia    | o vídeo mais reassistido, com o carimbo "ASSISTIDO N×"                 |
+| Review em destaque | meia    | a mais curtida, a mais comentada ou uma review escolhida pelo dono     |
+| Citação            | cheia   | um trecho de até 200 caracteres e a fonte, numa linha só dela (máx. 2) |
+| GIF                | meia    | uma imagem por link https validado (máx. 2)                            |
 
 - **Formato** (`users.perfil_config`, JSONB; `NULL` = padrão):
   `{ "versao": 1, "modulos": [ { "tipo": "atividade" }, { "tipo": "review_destaque", "criterio": "curtidas" } ] }`.
@@ -109,6 +111,16 @@ quem visita vê os módulos dele, entre a vitrine e os assistidos. Sem escolha, 
   campos ficam num registry só, em `app/services/perfil_modulos_service.ts`. Campo fora da lista do
   tipo é descartado ao salvar, e a leitura revalida tudo: tipo desconhecido é ignorado, nunca quebra
   a página.
+- **Citação em linha própria**: ocupa as duas colunas e o cartão tem a altura do texto
+  (`h-fit self-start`, sem esticar para igualar vizinho). Texto em 18px, até ~70ch por linha,
+  `break-words` para não estourar no celular; a fonte fica embaixo à direita, em Courier Prime.
+- **Review em destaque, modo manual**: `{ "tipo": "review_destaque", "criterio": "manual", "reviewId": 12 }`.
+  `reviewId` só é guardado no modo manual (com `curtidas`/`comentarios` ele é descartado), e ao
+  salvar o service confere que a review é do próprio dono (review → registro → `user_id`); review
+  de outra pessoa ou inexistente dá o mesmo erro, "Escolha uma das suas reviews.". A tela de edição
+  lista as 100 reviews mais recentes do dono numa consulta só. **Fallback**: a posse é conferida
+  de novo a cada leitura; se a review foi excluída ou deixou de ser do dono, o módulo mostra a
+  mais curtida, sem erro. Config antiga sem `reviewId` continua valendo.
 - **Gráficos em SVG gerado no servidor**, sem biblioteca de gráficos: `app/services/grafico_service.ts`
   tem a função pura `linha()`, que calcula coordenadas, trechos da linha e eixos; o template Edge só
   desenha. Cada gráfico tem `<title>`, `<desc>` e uma tabela oculta (para leitor de tela) com os

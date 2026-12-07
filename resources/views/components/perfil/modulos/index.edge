@@ -1,6 +1,8 @@
 {{--
   Perfil modular: os módulos do dono do perfil, na ordem da config (ou o padrão).
   Desktop: grade de 2 colunas; 'cheia' ocupa as duas, 'meia' uma. Celular: uma coluna.
+  A citação não estica (self-start + h-fit, cartão sem flex-1): altura = a do texto, mesmo
+  se a grade mudar e ela ganhar um vizinho.
   Cada tipo é um componente em components/perfil/modulos/<tipo>.edge (o tipo vem do
   registry do PerfilModulosService, nunca do texto salvo sem validação).
   Props: modulos (PerfilModulosService.carregar), ehMeu, perfil.
@@ -8,16 +10,18 @@
 @let(modulos = $props.get('modulos'))
 @let(ehMeu = $props.get('ehMeu'))
 @let(perfil = $props.get('perfil'))
+@let(altura = (tipo) => (tipo === 'citacao' ? 'h-fit self-start' : ''))
+@let(cartao = (tipo) => (tipo === 'citacao' ? '' : 'flex-1'))
 
 <div class="grid gap-x-10 gap-y-12 lg:grid-cols-2" data-modulos>
   @each((modulo, i) in modulos)
     <section
       aria-labelledby="modulo-{{ i }}-titulo"
       data-modulo-tipo="{{ modulo.tipo }}"
-      class="flex min-w-0 flex-col {{ modulo.largura === 'cheia' ? 'lg:col-span-2' : '' }}"
+      class="flex min-w-0 flex-col {{ modulo.largura === 'cheia' ? 'lg:col-span-2' : '' }} {{ altura(modulo.tipo) }}"
     >
       <h2 id="modulo-{{ i }}-titulo" class="aba">{{ modulo.rotulo }}</h2>
-      <div class="modulo min-w-0 flex-1 p-5 sm:p-6">
+      <div class="modulo min-w-0 {{ cartao(modulo.tipo) }} p-5 sm:p-6">
         @!component(`components/perfil/modulos/${modulo.tipo}`, {
           modulo,
           dados: modulo.dados,

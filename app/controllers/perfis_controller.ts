@@ -186,6 +186,9 @@ export default class PerfisController {
       tipos: tiposDisponiveis(),
       maximo: MAX_MODULOS,
       personalizado: user.perfilConfig !== null,
+      // select do modo manual do review_destaque: 1 consulta, sempre (o módulo pode ser
+      // adicionado na própria tela)
+      reviews: await this.modulos.reviewsParaEscolha(user.id),
     })
   }
 
@@ -193,7 +196,7 @@ export default class PerfisController {
   async modulosUpdate({ request, response, auth, session }: HttpContext) {
     const user = auth.getUserOrFail()
     const { modulos } = await request.validateUsing(perfilModulosValidator)
-    const resultado = this.modulos.normalizar(modulos ?? [])
+    const resultado = await this.modulos.normalizarDoUsuario(user.id, modulos ?? [])
 
     if (!resultado.ok) {
       session.flashAll()

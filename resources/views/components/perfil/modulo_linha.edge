@@ -4,12 +4,14 @@
   (editorModulos, resources/js/app.js) renumera nomes e ids na ordem da lista
   (modulos[0][tipo], modulos[0][criterio]...). Sem JS, a lista já sai numerada daqui.
   Props: linha ({ tipo, valores, indice }), definicao (do registry), posicao (número ou
-  null), erros (inputErrorsBag; chave modulos.<indice>.<campo>).
+  null), erros (inputErrorsBag; chave modulos.<indice>.<campo>), reviews (do dono, para o
+  modo manual do review_destaque: PerfilModulosService.reviewsParaEscolha).
 --}}
 @let(linha = $props.get('linha'))
 @let(def = $props.get('definicao'))
 @let(i = $props.get('posicao'))
 @let(erros = $props.get('erros') ?? {})
+@let(reviews = $props.get('reviews') ?? [])
 @let(rotulo = def.rotulo)
 @let(erro = (campo) =>
   linha.indice === null ? null : (erros[`modulos.${linha.indice}.${campo}`] ?? null))
@@ -64,32 +66,96 @@
     <p class="field__error mt-2" data-erro="tipo">{{ erro('tipo')[0] }}</p>
   @end
   @if(linha.tipo === 'review_destaque')
-    <div class="field mt-3">
-      <label for="{{ idCampo('criterio') }}" data-para="criterio" class="field__label">
-        Destacar a review com
-      </label>
-      <select
-        id="{{ idCampo('criterio') }}"
-        data-campo="criterio"
-        name="{{ nome('criterio') }}"
-        aria-invalid="{{ erro('criterio') ? 'true' : 'false' }}"
-        {{
-          erro('criterio')
-            ? html.attrs({ 'aria-describedby': `${idCampo('criterio')}-erro` })
-            : ''
-        }}
-      >
-        <option value="curtidas" {{ valor('criterio') !== 'comentarios' ? 'selected' : '' }}>
-          mais curtidas
-        </option>
-        <option value="comentarios" {{ valor('criterio') === 'comentarios' ? 'selected' : '' }}>
-          mais comentários
-        </option>
-      </select>
-      @if(erro('criterio'))
-        <p id="{{ idCampo('criterio') }}-erro" data-erro="criterio" class="field__error">
-          {{ erro('criterio')[0] }}
-        </p>
+    {{--
+      Modo: mais curtida, mais comentada ou "Escolher uma review" (manual). O segundo select
+      (reviewId) só aparece no modo manual (x-show); sem JS ele fica sempre visível e o valor
+      é mantido. Fora do modo manual o servidor descarta o reviewId enviado.
+    --}}
+    <div
+      class="mt-3 flex flex-col gap-3"
+      x-data="{ criterio: '' }"
+      x-init="criterio = $el.querySelector('select').value"
+    >
+      <div class="field">
+        <label for="{{ idCampo('criterio') }}" data-para="criterio" class="field__label">
+          Qual review destacar
+        </label>
+        <select
+          id="{{ idCampo('criterio') }}"
+          data-campo="criterio"
+          name="{{ nome('criterio') }}"
+          x-on:change="criterio = $event.target.value"
+          aria-invalid="{{ erro('criterio') ? 'true' : 'false' }}"
+          {{
+            erro('criterio')
+              ? html.attrs({ 'aria-describedby': `${idCampo('criterio')}-erro` })
+              : ''
+          }}
+        >
+          <option
+            value="curtidas"
+            {{
+              !['comentarios', 'manual'].includes(valor('criterio'))
+                ? 'selected'
+                : ''
+            }}
+          >
+            Mais curtida
+          </option>
+          <option value="comentarios" {{ valor('criterio') === 'comentarios' ? 'selected' : '' }}>
+            Mais comentada
+          </option>
+          <option
+            value="manual"
+            {{ valor('criterio') === 'manual' ? 'selected' : '' }}
+            {{ reviews.length ? '' : 'disabled' }}
+          >
+            Escolher uma review
+          </option>
+        </select>
+        @if(erro('criterio'))
+          <p id="{{ idCampo('criterio') }}-erro" data-erro="criterio" class="field__error">
+            {{ erro('criterio')[0] }}
+          </p>
+        @end
+        @if(!reviews.length)
+          <p class="field__hint" data-sem-reviews>Você ainda não escreveu reviews.</p>
+        @end
+      </div>
+      @if(reviews.length || erro('reviewId'))
+        <div class="field" x-show="criterio === 'manual'">
+          <label for="{{ idCampo('reviewId') }}" data-para="reviewId" class="field__label">
+            Review escolhida
+          </label>
+          <select
+            id="{{ idCampo('reviewId') }}"
+            data-campo="reviewId"
+            name="{{ nome('reviewId') }}"
+            class="max-w-full"
+            aria-invalid="{{ erro('reviewId') ? 'true' : 'false' }}"
+            {{
+              erro('reviewId')
+                ? html.attrs({ 'aria-describedby': `${idCampo('reviewId')}-erro` })
+                : ''
+            }}
+          >
+            <option value="">Escolha uma das suas reviews</option>
+            @each(r in reviews)
+              <option
+                value="{{ r.id }}"
+                {{ String(r.id) === String(valor('reviewId')) ? 'selected' : '' }}
+              >
+                {{ r.rotulo }}
+              </option>
+            @end
+          </select>
+          <p class="field__hint">As suas 100 reviews mais recentes.</p>
+          @if(erro('reviewId'))
+            <p id="{{ idCampo('reviewId') }}-erro" data-erro="reviewId" class="field__error">
+              {{ erro('reviewId')[0] }}
+            </p>
+          @end
+        </div>
       @end
     </div>
   @end

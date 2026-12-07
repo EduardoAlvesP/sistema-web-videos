@@ -13,7 +13,8 @@ import { DateTime } from 'luxon'
  *     "modulos": [ { "tipo": "atividade" },
  *                  { "tipo": "citacao", "texto": "...", "fonte": "..." },
  *                  { "tipo": "gif", "url": "https://...", "alt": "..." },
- *                  { "tipo": "review_destaque", "criterio": "curtidas" }, ... ] }
+ *                  { "tipo": "review_destaque", "criterio": "curtidas" },
+ *                  { "tipo": "review_destaque", "criterio": "manual", "reviewId": 12 }, ... ] }
  *
  * Cada módulo é `{ tipo, ...campos do tipo }`. Os tipos, o rótulo, a largura na grade
  * ('cheia' ocupa as duas colunas no desktop, 'meia' uma), o máximo de ocorrências e os
@@ -23,12 +24,21 @@ import { DateTime } from 'luxon'
  *
  * - `normalizar()` valida o que veio da tela de edição (tipo conhecido, ocorrências,
  *   total, campos do tipo, trim, comprimentos). Campo fora da lista do tipo é descartado:
- *   nenhuma chave extra chega ao JSON.
+ *   nenhuma chave extra chega ao JSON. É síncrono e não consulta o banco.
+ * - `normalizarDoUsuario()` é o que a tela de salvar usa: `normalizar()` + a posse das
+ *   reviews escolhidas no modo manual do review_destaque (review -> registro -> user_id
+ *   tem que ser o dono). O id que veio do formulário nunca é aceito sem essa consulta.
  * - `configDoUsuario()` lê o que está salvo REVALIDANDO cada módulo: tipo desconhecido
  *   (versão futura, dado antigo) ou módulo inválido (JSON editado à mão) é ignorado, nunca
  *   quebra a página. Nada válido sobrou -> padrão.
  * - `carregar()` faz as consultas só dos módulos presentes, uma ou poucas por módulo,
  *   nenhuma dentro de loop.
+ *
+ * REVIEW EM DESTAQUE: `criterio` 'curtidas' | 'comentarios' (automático) ou 'manual' com
+ * `reviewId` (inteiro positivo, só guardado no modo manual; nos outros é descartado).
+ * Config antiga sem reviewId continua valendo. Na leitura a posse é conferida de novo:
+ * review excluída ou que deixou de ser do dono -> o módulo cai no automático por curtidas,
+ * sem erro na página.
  *
  * FUSO: `registros.data_assistido` é DATE (dia civil, sem hora nem fuso); a tela de registro
  * grava o dia escolhido ou `DateTime.now()` do processo, que roda em TZ do .env (UTC no
@@ -42,7 +52,9 @@ export const MAX_MODULOS = 8
 
 export type Largura = 'cheia' | 'meia'
 export type Valores = Record<string, string>
-export type ResultadoCampos = { ok: true; valores: Valores } | { ok: false; erros: Valores }
+/** Campos de um módulo já validado: texto, ou número (reviewId). */
+export type CamposModulo = Record<string, string | number>
+export type ResultadoCampos = { ok: true; valores: CamposModulo } | { ok: false; erros: Valores }
 
 export interface DefinicaoModulo {
   rotulo: string
@@ -61,7 +73,7 @@ export interface DefinicaoModulo {
 
 export interface Modulo {
   tipo: string
-  [campo: string]: string
+  [campo: string]: string | number
 }
 
 export interface ErroModulo {
@@ -75,6 +87,24 @@ export type ResultadoNormalizar =
   { ok: true; modulos: Modulo[] } | { ok: false; erros: ErroModulo[] }
 
 const texto = (valor: unknown) => (typeof valor === 'string' ? valor.trim() : '')
+
+export const CRITERIOS_DESTAQUE = ['curtidas', 'comentarios', 'manual'] as const
+export type CriterioDestaque = (typeof CRITERIOS_DESTAQUE)[number]
+export const ERRO_REVIEW_ESCOLHIDA = 'Escolha uma das suas reviews.'
+/** Maior id que cabe na coluna (integer do Postgres). */
+const MAIOR_ID = 2147483647
+
+/** Id vindo do formulário (texto) ou do JSON salvo (número): inteiro positivo ou null. */
+export function idPositivo(valor: unknown): number | null {
+  const bruto = typeof valor === 'string' ? valor.trim() : valor
+  const n =
+    typeof bruto === 'number'
+      ? bruto
+      : typeof bruto === 'string' && /^\d+$/.test(bruto)
+        ? Number(bruto)
+        : Number.NaN
+  return Number.isSafeInteger(n) && n >= 1 && n <= MAIOR_ID ? n : null
+}
 
 export const MODULOS: Record<string, DefinicaoModulo> = {
   atividade: {
@@ -120,24 +150,29 @@ export const MODULOS: Record<string, DefinicaoModulo> = {
   review_destaque: {
     rotulo: 'Review em destaque',
     genero: 'a',
-    descricao: 'Sua review com mais curtidas ou mais comentários.',
+    descricao: 'A sua review mais curtida, a mais comentada ou uma que você escolher.',
     largura: 'meia',
     maximo: 1,
-    campos: ['criterio'],
+    campos: ['criterio', 'reviewId'],
     inicial: { criterio: 'curtidas' },
-    validar(campos) {
+    validar(campos): ResultadoCampos {
       const criterio = texto(campos.criterio) || 'curtidas'
-      if (criterio !== 'curtidas' && criterio !== 'comentarios') {
+      if (!(CRITERIOS_DESTAQUE as readonly string[]).includes(criterio)) {
         return { ok: false, erros: { criterio: 'Escolha curtidas ou comentários.' } }
       }
-      return { ok: true, valores: { criterio } }
+      // reviewId só existe no modo manual; nos outros é descartado
+      if (criterio !== 'manual') return { ok: true, valores: { criterio } }
+      const reviewId = idPositivo(campos.reviewId)
+      if (reviewId === null) return { ok: false, erros: { reviewId: ERRO_REVIEW_ESCOLHIDA } }
+      return { ok: true, valores: { criterio, reviewId } }
     },
   },
   citacao: {
     rotulo: 'Citação',
     genero: 'a',
-    descricao: 'Um trecho que você goste, com a fonte se quiser. Só texto.',
-    largura: 'meia',
+    descricao:
+      'Um trecho que você goste, com a fonte se quiser. Só texto, numa linha inteira do perfil.',
+    largura: 'cheia',
     maximo: 2,
     campos: ['texto', 'fonte'],
     inicial: { texto: '', fonte: '' },
@@ -291,7 +326,7 @@ function validarModulo(bruto: unknown, posicao: number): { modulo?: Modulo; erro
   for (const campo of definicao.campos)
     permitidos[campo] = (bruto as Record<string, unknown>)[campo]
 
-  let valores: Valores = {}
+  let valores: CamposModulo = {}
   if (definicao.validar) {
     const resultado = definicao.validar(permitidos)
     if (!resultado.ok) {
@@ -319,10 +354,57 @@ export default class PerfilModulosService {
    * recebida, ou os erros com a posição (índice na lista enviada) e o campo.
    */
   normalizar(entrada: unknown): ResultadoNormalizar {
+    const { erros, itens } = this.analisar(entrada)
+    return erros.length ? { ok: false, erros } : { ok: true, modulos: itens.map((i) => i.modulo) }
+  }
+
+  /**
+   * `normalizar()` + posse: cada review escolhida no modo manual precisa ser de `userId`
+   * (review -> registro -> user_id). Review de outra pessoa e id inexistente dão o MESMO
+   * erro, na posição do módulo, sem dizer se a review existe. 1 consulta (só se houver
+   * módulo manual), junto com os outros erros da lista.
+   */
+  async normalizarDoUsuario(userId: number, entrada: unknown): Promise<ResultadoNormalizar> {
+    const { erros, itens } = this.analisar(entrada)
+    const manuais = itens.filter(
+      (i) => i.modulo.tipo === 'review_destaque' && i.modulo.criterio === 'manual'
+    )
+    if (manuais.length) {
+      const minhas = await this.reviewsDoDono(
+        userId,
+        manuais.map((i) => i.modulo.reviewId as number)
+      )
+      for (const item of manuais) {
+        if (!minhas.has(item.modulo.reviewId as number)) {
+          erros.push({ posicao: item.posicao, campo: 'reviewId', mensagem: ERRO_REVIEW_ESCOLHIDA })
+        }
+      }
+      // erros na ordem da lista (os da lista inteira primeiro)
+      erros.sort((a, b) => (a.posicao ?? -1) - (b.posicao ?? -1))
+    }
+    return erros.length ? { ok: false, erros } : { ok: true, modulos: itens.map((i) => i.modulo) }
+  }
+
+  /** Dos ids recebidos, os que são reviews de `userId`. 1 consulta. */
+  private async reviewsDoDono(userId: number, ids: number[]): Promise<Set<number>> {
+    const rows = await db
+      .from('reviews')
+      .join('registros', 'registros.id', 'reviews.registro_id')
+      .where('registros.user_id', userId)
+      .whereIn('reviews.id', ids)
+      .select('reviews.id')
+    return new Set(rows.map((r: { id: number }) => r.id))
+  }
+
+  /** Validação da lista com a posição de cada módulo aceito. */
+  private analisar(entrada: unknown): {
+    erros: ErroModulo[]
+    itens: Array<{ posicao: number; modulo: Modulo }>
+  } {
     if (!Array.isArray(entrada)) {
       return {
-        ok: false,
         erros: [{ posicao: null, campo: null, mensagem: 'Lista de módulos inválida.' }],
+        itens: [],
       }
     }
 
@@ -335,7 +417,7 @@ export default class PerfilModulosService {
       })
     }
 
-    const modulos: Modulo[] = []
+    const itens: Array<{ posicao: number; modulo: Modulo }> = []
     const contagem = new Map<string, number>()
     entrada.forEach((bruto, posicao) => {
       const { modulo, erros: errosDoModulo } = validarModulo(bruto, posicao)
@@ -354,10 +436,10 @@ export default class PerfilModulosService {
         })
         return
       }
-      modulos.push(modulo)
+      itens.push({ posicao, modulo })
     })
 
-    return erros.length ? { ok: false, erros } : { ok: true, modulos }
+    return { erros, itens }
   }
 
   /**
@@ -434,10 +516,18 @@ export default class PerfilModulosService {
     if (tipos.has('mais_visto')) dados.mais_visto = await this.maisVisto(user.id)
     const destaque = modulos.find((m) => m.tipo === 'review_destaque')
     if (destaque) {
-      dados.review_destaque = await this.reviewDestaque(
-        user.id,
-        destaque.criterio === 'comentarios' ? 'comentarios' : 'curtidas'
-      )
+      // Modo manual: a posse é conferida de novo; review excluída (ou de outra pessoa)
+      // -> cai no automático por curtidas, sem erro.
+      const escolhida =
+        destaque.criterio === 'manual' && typeof destaque.reviewId === 'number'
+          ? await this.reviewEscolhida(user.id, destaque.reviewId)
+          : null
+      dados.review_destaque =
+        escolhida ??
+        (await this.reviewDestaque(
+          user.id,
+          destaque.criterio === 'comentarios' ? 'comentarios' : 'curtidas'
+        ))
     }
 
     return modulos.map((modulo) => ({
@@ -445,6 +535,27 @@ export default class PerfilModulosService {
       rotulo: MODULOS[modulo.tipo].rotulo,
       largura: MODULOS[modulo.tipo].largura,
       dados: dados[modulo.tipo] ?? null,
+    }))
+  }
+
+  /**
+   * Reviews do dono para o select do modo manual (tela de edição): mais recentes primeiro,
+   * até 100. 1 consulta. `rotulo` = "Título, dd/MM/yyyy, início do texto…" (texto puro;
+   * o Edge escapa).
+   */
+  async reviewsParaEscolha(userId: number) {
+    const rows = await db
+      .from('reviews as rv')
+      .join('registros as g', 'g.id', 'rv.registro_id')
+      .join('videos as v', 'v.id', 'g.video_id')
+      .where('g.user_id', userId)
+      .orderBy('rv.created_at', 'desc')
+      .orderBy('rv.id', 'desc')
+      .limit(100)
+      .select('rv.id', 'rv.texto', 'rv.created_at', 'v.titulo')
+    return rows.map((r: { id: number; texto: string; created_at: Date; titulo: string }) => ({
+      id: r.id,
+      rotulo: rotuloReview(r.titulo, DateTime.fromJSDate(new Date(r.created_at)), r.texto),
     }))
   }
 
@@ -620,7 +731,10 @@ export default class PerfilModulosService {
    * Só entra review com contagem >= 1; desempate pela mais recente. 1 consulta, LIMIT 1.
    * A tabela sai de um mapa fixo (nunca do texto recebido).
    */
-  async reviewDestaque(userId: number, criterio: 'curtidas' | 'comentarios') {
+  async reviewDestaque(
+    userId: number,
+    criterio: 'curtidas' | 'comentarios'
+  ): Promise<DadosReviewDestaque> {
     const tabela = criterio === 'comentarios' ? 'comentarios' : 'curtidas_review'
     const {
       rows: [r],
@@ -651,6 +765,71 @@ export default class PerfilModulosService {
         : null,
     }
   }
+
+  /**
+   * Review escolhida no modo manual, com as duas contagens. A posse está no WHERE
+   * (g.user_id): review excluída ou de outra pessoa -> null (o chamador cai no automático).
+   * 1 consulta.
+   */
+  async reviewEscolhida(userId: number, reviewId: number): Promise<DadosReviewDestaque | null> {
+    if (idPositivo(reviewId) === null) return null
+    const {
+      rows: [r],
+    } = await db.rawQuery(
+      `select rv.id, rv.texto, g.nota, v.id as video_id, v.titulo, v.youtube_id,
+              (select count(*)::int from curtidas_review c where c.review_id = rv.id) as curtidas,
+              (select count(*)::int from comentarios c where c.review_id = rv.id) as comentarios
+         from reviews rv
+         join registros g on g.id = rv.registro_id
+         join videos v on v.id = g.video_id
+        where rv.id = ? and g.user_id = ?`,
+      [reviewId, userId]
+    )
+    if (!r) return null
+    return {
+      criterio: 'manual',
+      review: {
+        id: r.id as number,
+        texto: r.texto as string,
+        nota: r.nota as number | null,
+        videoId: r.video_id as number,
+        titulo: r.titulo as string,
+        capa: capa(r.youtube_id),
+        qtd: r.curtidas as number,
+        curtidas: r.curtidas as number,
+        comentarios: r.comentarios as number,
+      },
+    }
+  }
+}
+
+export interface DadosReviewDestaque {
+  criterio: CriterioDestaque
+  review: {
+    id: number
+    texto: string
+    nota: number | null
+    videoId: number
+    titulo: string
+    capa: string
+    qtd: number
+    curtidas?: number
+    comentarios?: number
+  } | null
+}
+
+/** "Título, dd/MM/yyyy, início do texto…" (texto em uma linha, cortado em ~50). */
+export function rotuloReview(titulo: string, data: DateTime, textoReview: string) {
+  const letras = Array.from(textoReview.replace(/\s+/g, ' ').trim())
+  const inicio = letras.length > 50 ? `${letras.slice(0, 50).join('').trimEnd()}…` : letras.join('')
+  return `${titulo}, ${data.toFormat('dd/MM/yyyy')}, ${inicio}`
+}
+
+/** "3 curtidas · 1 comentário" */
+export function contagemReview(curtidas: number, comentarios: number) {
+  return `${curtidas} ${curtidas === 1 ? 'curtida' : 'curtidas'} · ${comentarios} ${
+    comentarios === 1 ? 'comentário' : 'comentários'
+  }`
 }
 
 // ---- Funções puras (testadas sem banco) --------------------------------------

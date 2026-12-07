@@ -28,7 +28,8 @@ import PerfilModulosService from '#services/perfil_modulos_service'
  * Perfil modular: admin e Ana ganham um histórico de ~1 ano (registros em dias espalhados
  * de 45 a 364 dias atrás, com sequências de dias seguidos e vídeos reassistidos), para a
  * grade de atividade, os gráficos e as estatísticas não nascerem vazios. A Ana tem uma
- * config de módulos salva (ordem diferente do padrão, com os dois gráficos).
+ * config de módulos salva (ordem diferente do padrão, com os dois gráficos, e a review em
+ * destaque escolhida à mão: modo manual).
  *
  * NÃO roda em produção: `environment` abaixo limita a development e testing
  * (o Lucid pula o seeder em qualquer outro NODE_ENV). Os testes não chamam
@@ -271,7 +272,12 @@ export default class DemoSeeder extends BaseSeeder {
           texto: 'O universo não é obrigado a fazer sentido para você.',
           fonte: 'Neil deGrasse Tyson',
         },
-        { tipo: 'review_destaque', criterio: 'comentarios' },
+        // modo manual: a review da Ana sobre a velocidade da luz (id resolvido aqui)
+        {
+          tipo: 'review_destaque',
+          criterio: 'manual',
+          reviewId: reviewDe('ana', 'pTn6Ewhb27k').id,
+        },
         { tipo: 'grafico_nota' },
         { tipo: 'atividade' },
         { tipo: 'mais_visto' },
