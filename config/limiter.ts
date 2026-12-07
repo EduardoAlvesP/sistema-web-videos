@@ -1,7 +1,7 @@
 import { defineConfig, stores } from '@adonisjs/limiter'
 
 /**
- * Rate limiting (login e cadastro). Store em MEMÓRIA: não precisa de migration nem de
+ * Rate limiting (login, cadastro e chat da sala). Store em MEMÓRIA: não precisa de migration nem de
  * serviço extra. Os contadores vivem no processo do Node e zeram quando ele reinicia.
  *
  * Em produção com vários processos/instâncias cada um teria o próprio contador; aí o

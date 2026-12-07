@@ -201,6 +201,38 @@
             </ul>
           </section>
         @end
+        {{-- T36: watch party — criar uma sala ou entrar numa existente pelo código --}}
+        <section class="box flex flex-col gap-4 p-5" aria-labelledby="assistir-junto-titulo">
+          <h2 id="assistir-junto-titulo" class="font-bold">Assistir junto</h2>
+          @form({ route: 'salas.store', routeParams: { id: video.id }, method: 'POST' })
+            @!button({
+              text: 'Assistir junto',
+              type: 'submit',
+              variant: 'secondary',
+              block: true,
+              class: 'mb-0',
+            })
+          @end
+          @form({
+            route: 'salas.entrarPorCodigo',
+            method: 'POST',
+            class: 'flex flex-col gap-3',
+          })
+            @field.root({ name: 'codigo' })
+              @!field.label({ text: 'Tem um código? Cole aqui' })
+              @!input.control({
+                maxlength: 6,
+                autocomplete: 'off',
+                autocapitalize: 'characters',
+                spellcheck: 'false',
+                placeholder: 'EX.: K7PQ2M',
+                class: 'font-mono uppercase',
+              })
+              @!field.error()
+            @end
+            @!button({ text: 'Entrar na sala', type: 'submit', size: 'sm', block: true })
+          @end
+        </section>
         {{-- T34: remover do acervo (regra em podeRemover, no video_service) --}}
         @if(remocao.pode)
           <section aria-label="Remover do acervo">

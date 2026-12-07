@@ -38,6 +38,8 @@ const mensagens = {
   'videos.*.number': 'Escolha um vídeo da lista',
   'videos.*.database.exists': 'Esse vídeo não existe mais. Escolha outro.',
   'videos.array.maxLength': 'A vitrine tem no máximo 5 fitas',
+  'codigo.fixedLength': 'O código da sala tem {{ size }} caracteres',
+  'codigo.regex': 'O código da sala só tem letras e números',
 }
 
 const campos = {
@@ -47,6 +49,7 @@ const campos = {
   passwordConfirmation: 'confirmação de senha',
   bio: 'bio',
   foto: 'foto',
+  codigo: 'código da sala',
 }
 
 vine.messagesProvider = new SimpleMessagesProvider(mensagens, campos)

@@ -6,6 +6,7 @@ import Registro from '#models/registro'
 import Tag from '#models/tag'
 import Lista from '#models/lista'
 import User from '#models/user'
+import Sala from '#models/sala'
 
 export default class Video extends VideoSchema {
   /** Thumbnail do YouTube montada pelo youtube_id (não depende da coluna thumbnail). */
@@ -33,4 +34,8 @@ export default class Video extends VideoSchema {
     pivotTimestamps: true,
   })
   declare listas: ManyToMany<typeof Lista>
+
+  /** Watch parties deste vídeo (T36). */
+  @hasMany(() => Sala)
+  declare salas: HasMany<typeof Sala>
 }

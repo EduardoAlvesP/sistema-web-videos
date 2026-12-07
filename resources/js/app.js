@@ -18,3 +18,11 @@ Alpine.data('alert', function () {
 })
 
 Alpine.start()
+
+// T36: a watch party só carrega o seu JS (player, SSE, chat) na tela da sala
+const raizSala = document.querySelector('[data-sala]')
+if (raizSala) {
+  import('./sala.js')
+    .then(({ iniciarSala }) => iniciarSala(raizSala))
+    .catch((erro) => console.error('Falha ao carregar a sala', erro))
+}
