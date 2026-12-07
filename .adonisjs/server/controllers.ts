@@ -9,6 +9,7 @@ export const controllers = {
     Videos: () => import('#controllers/admin/videos_controller'),
   },
   Favoritos: () => import('#controllers/favoritos_controller'),
+  Feed: () => import('#controllers/feed_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   Perfis: () => import('#controllers/perfis_controller'),
   Registros: () => import('#controllers/registros_controller'),

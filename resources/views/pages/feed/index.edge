@@ -1,0 +1,238 @@
+{{--
+  Feed de atividade de quem eu sigo (T19), versão enxuta: só "Seguindo", cronológico.
+  Dados: feed = { vazio: true, sugestoes: User[] }
+  | { vazio: false, itens: ItemFeed[], pagina: { atual, ultima, total } }
+  ItemFeed: { tipo: 'registro', data, registro } (com user, video, review)
+  | { tipo: 'video', data, video } (com publicador, canal, $extras.nota_media)
+--}}
+@layouts.app({ title: 'Feed' })
+  <div class="page max-w-[880px]">
+    <div class="flex min-w-0 flex-col">
+      <span class="aba">Movimento recente</span>
+      <div class="box min-w-0 p-5 sm:p-7">
+        <h1 class="font-display text-[28px] leading-tight sm:text-[32px]">Quem você segue</h1>
+        @if(feed.vazio)
+          <p class="mt-4">Você ainda não segue ninguém.</p>
+          @if(feed.sugestoes.length)
+            <p class="mt-1 text-apagado">Comece por quem mais tem assistido:</p>
+            <ul class="mt-5 border-t-2 border-tinta">
+              @each(pessoa in feed.sugestoes)
+                <li class="flex min-w-0 items-center gap-4 border-b border-lilas py-3">
+                  @if(pessoa.foto)
+                    <img
+                      src="{{ pessoa.foto }}"
+                      alt=""
+                      referrerpolicy="no-referrer"
+                      loading="lazy"
+                      class="h-12 w-12 shrink-0 border-2 border-tinta bg-vinho object-cover"
+                    />
+                  @else
+                    @!avatar({
+                      initials: pessoa.initials,
+                      'aria-hidden': 'true',
+                      class:
+                        'flex h-12 w-12 shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-display text-lg text-papel',
+                    })
+                  @end
+
+                  <div class="min-w-0 flex-1">
+                    @link({
+                      route: 'perfis.show',
+                      routeParams: { id: pessoa.id },
+                      class: 'block truncate font-bold hover:text-rosa',
+                    })
+                      {{ pessoa.nome }}
+                    @end
+
+                    <span class="font-mono text-sm text-apagado">
+                      {{ `${pessoa.$extras.registros_count} ${Number(pessoa.$extras.registros_count) === 1 ? 'vídeo assistido' : 'vídeos assistidos'}` }}
+                    </span>
+                  </div>
+                  <div class="shrink-0">
+                    @!perfil.seguir({ pessoa, sigo: false, size: 'sm', voltar: '/feed' })
+                  </div>
+                </li>
+              @end
+            </ul>
+          @end
+        @elseif(!feed.itens.length)
+          <p class="mt-4 text-apagado">
+            Quem você segue ainda não assistiu nem arquivou nada. Volte daqui a pouco.
+          </p>
+        @else
+          <ul class="mt-6 border-t-2 border-tinta">
+            @each(item in feed.itens)
+              @let(pessoa =
+                item.tipo === 'registro' ? item.registro.user : item.video.publicador)
+              @let(video = item.tipo === 'registro' ? item.registro.video : item.video)
+              @let(review = item.tipo === 'registro' ? item.registro.review : null)
+              <li class="border-b border-lilas py-4">
+                <article class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+                  {{-- quem --}}
+                  @link({
+                    route: 'perfis.show',
+                    routeParams: { id: pessoa.id },
+                    class: 'hidden shrink-0 sm:block',
+                    'aria-hidden': 'true',
+                    tabindex: '-1',
+                  })
+                    @if(pessoa.foto)
+                      <img
+                        src="{{ pessoa.foto }}"
+                        alt=""
+                        referrerpolicy="no-referrer"
+                        loading="lazy"
+                        class="h-10 w-10 border-2 border-tinta bg-vinho object-cover"
+                      />
+                    @else
+                      @!avatar({
+                        initials: pessoa.initials,
+                        class:
+                          'flex h-10 w-10 items-center justify-center border-2 border-tinta bg-vinho font-display text-papel',
+                      })
+                    @end
+                  @end
+
+                  <div class="flex min-w-0 flex-1 flex-col gap-2">
+                    {{-- linha de cabeçalho: quem fez o quê + data --}}
+                    <div class="flex min-w-0 items-start justify-between gap-3">
+                      <p class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        @link({
+                          route: 'perfis.show',
+                          routeParams: { id: pessoa.id },
+                          class: 'flex min-w-0 items-center gap-2 font-bold hover:text-rosa',
+                        })
+                          @if(pessoa.foto)
+                            <img
+                              src="{{ pessoa.foto }}"
+                              alt=""
+                              referrerpolicy="no-referrer"
+                              loading="lazy"
+                              class="h-8 w-8 shrink-0 border-2 border-tinta bg-vinho object-cover sm:hidden"
+                            />
+                          @else
+                            @!avatar({
+                              initials: pessoa.initials,
+                              'aria-hidden': 'true',
+                              class:
+                                'flex h-8 w-8 shrink-0 items-center justify-center border-2 border-tinta bg-vinho font-display text-sm text-papel sm:hidden',
+                            })
+                          @end
+
+                          <span class="break-words">{{ pessoa.nome }}</span>
+                        @end
+                        @if(item.tipo === 'registro')
+                          <span>
+                            {{
+                              review
+                                ? 'assistiu e escreveu uma ficha'
+                                : 'assistiu'
+                            }}
+                          </span>
+                        @else
+                          <span>arquivou no acervo</span>
+                          <span
+                            class="border border-tinta px-1.5 py-px font-mono text-[11px] tracking-wider"
+                          >
+                            NOVO NO ACERVO
+                          </span>
+                        @end
+                      </p>
+                      <time
+                        datetime="{{ item.data.toISO() }}"
+                        class="shrink-0 pt-0.5 font-mono text-sm text-apagado"
+                      >
+                        {{ item.data.toFormat('dd/MM/yyyy') }}
+                      </time>
+                    </div>
+                    {{-- o vídeo --}}
+                    <div class="flex min-w-0 items-start gap-3">
+                      @link({
+                        route: 'videos.show',
+                        routeParams: { id: video.id },
+                        class: 'shrink-0',
+                        'aria-hidden': 'true',
+                        tabindex: '-1',
+                      })
+                        <img
+                          src="https://i.ytimg.com/vi/{{ video.youtubeId }}/mqdefault.jpg"
+                          alt=""
+                          loading="lazy"
+                          class="aspect-video w-[120px] border-2 border-tinta bg-tinta object-cover"
+                        />
+                      @end
+
+                      <div class="flex min-w-0 flex-col gap-1">
+                        @link({
+                          route: 'videos.show',
+                          routeParams: { id: video.id },
+                          class: 'font-bold leading-snug break-words hover:text-rosa',
+                        })
+                          {{ video.titulo }}
+                        @end
+                        @if(item.tipo === 'registro')
+                          @if(item.registro.nota)
+                            @!disquetes({ nota: item.registro.nota, tamanho: 16 })
+                          @end
+                        @else
+                          <span class="text-sm text-apagado">
+                            {{ video.canal ? video.canal.nome : '—' }}
+                          </span>
+                          @if(video.$extras.nota_media !== null &&
+                          video.$extras.nota_media !== undefined)
+                            @let(media = Number(video.$extras.nota_media))
+                            <span class="flex flex-wrap items-center gap-2">
+                              @!disquetes({ nota: media, tamanho: 14 })
+                              <span class="font-mono text-sm">
+                                {{ `média ${media.toFixed(1).replace('.', ',')}` }}
+                              </span>
+                            </span>
+                          @end
+                        @end
+                      </div>
+                    </div>
+                    @if(review)
+                      <div class="ficha min-w-0">
+                        <p class="line-clamp-2 break-words">{{ review.texto }}</p>
+                        @link({
+                          href: `/videos/${video.id}#reviews`,
+                          class: 'il font-mono text-sm',
+                        })
+                          ler a ficha
+                        @end
+                      </div>
+                    @end
+                  </div>
+                </article>
+              </li>
+            @end
+          </ul>
+          @if(feed.pagina.ultima > 1)
+            <nav aria-label="Paginação" class="mt-8 flex flex-wrap items-center gap-4">
+              @if(feed.pagina.atual > 1)
+                @link({
+                  href: `/feed?page=${feed.pagina.atual - 1}`,
+                  class: 'btn btn--secondary btn--sm',
+                })
+                  Anterior
+                @end
+              @end
+
+              <span class="font-mono text-sm">
+                {{ `Página ${feed.pagina.atual} de ${feed.pagina.ultima}` }}
+              </span>
+              @if(feed.pagina.atual < feed.pagina.ultima)
+                @link({
+                  href: `/feed?page=${feed.pagina.atual + 1}`,
+                  class: 'btn btn--secondary btn--sm',
+                })
+                  Próxima
+                @end
+              @end
+            </nav>
+          @end
+        @end
+      </div>
+    </div>
+  </div>
+@end
