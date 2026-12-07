@@ -1,0 +1,96 @@
+{{--
+  Uma linha da lista "Seus módulos" (tela Editar módulos). A mesma marcação serve para as
+  linhas vindas do servidor e para o <template> de módulo novo (posicao null): o Alpine
+  (editorModulos, resources/js/app.js) renumera nomes e ids na ordem da lista
+  (modulos[0][tipo], modulos[0][criterio]...). Sem JS, a lista já sai numerada daqui.
+  Props: linha ({ tipo, valores, indice }), definicao (do registry), posicao (número ou
+  null), erros (inputErrorsBag; chave modulos.<indice>.<campo>).
+--}}
+@let(linha = $props.get('linha'))
+@let(def = $props.get('definicao'))
+@let(i = $props.get('posicao'))
+@let(erros = $props.get('erros') ?? {})
+@let(rotulo = def.rotulo)
+@let(erro = (campo) =>
+  linha.indice === null ? null : (erros[`modulos.${linha.indice}.${campo}`] ?? null))
+@let(nome = (campo) => (i === null ? '' : `modulos[${i}][${campo}]`))
+@let(idCampo = (campo) => `modulo-${i === null ? 'novo' : i}-${campo}`)
+@let(valor = (campo) => linha.valores[campo] ?? '')
+
+<li
+  data-modulo
+  data-tipo="{{ linha.tipo }}"
+  data-rotulo="{{ rotulo }}"
+  data-genero="{{ def.genero }}"
+  class="border-2 border-tinta bg-white p-4"
+>
+  <input type="hidden" data-campo="tipo" name="{{ nome('tipo') }}" value="{{ linha.tipo }}" />
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <span data-posicao class="w-7 font-mono font-bold text-apagado">
+      {{ i === null ? '' : `${i + 1}.` }}
+    </span>
+    <span class="min-w-0 flex-1 font-bold">{{ rotulo }}</span>
+    <span class="flex shrink-0 items-center gap-2" x-cloak>
+      <button
+        type="button"
+        data-acao="subir"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0"
+        aria-label="Mover {{ rotulo }} para cima"
+        x-on:click="mover($event, -1)"
+      >
+        <span aria-hidden="true">▲</span>
+      </button>
+      <button
+        type="button"
+        data-acao="descer"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0"
+        aria-label="Mover {{ rotulo }} para baixo"
+        x-on:click="mover($event, 1)"
+      >
+        <span aria-hidden="true">▼</span>
+      </button>
+      <button
+        type="button"
+        data-acao="remover"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0 text-erro"
+        aria-label="Remover {{ rotulo }}"
+        x-on:click="remover($event)"
+      >
+        <span aria-hidden="true" class="text-xl">×</span>
+      </button>
+    </span>
+  </div>
+  @if(erro('tipo'))
+    <p class="field__error mt-2" data-erro="tipo">{{ erro('tipo')[0] }}</p>
+  @end
+  @if(linha.tipo === 'review_destaque')
+    <div class="field mt-3">
+      <label for="{{ idCampo('criterio') }}" data-para="criterio" class="field__label">
+        Destacar a review com
+      </label>
+      <select
+        id="{{ idCampo('criterio') }}"
+        data-campo="criterio"
+        name="{{ nome('criterio') }}"
+        aria-invalid="{{ erro('criterio') ? 'true' : 'false' }}"
+        {{
+          erro('criterio')
+            ? html.attrs({ 'aria-describedby': `${idCampo('criterio')}-erro` })
+            : ''
+        }}
+      >
+        <option value="curtidas" {{ valor('criterio') !== 'comentarios' ? 'selected' : '' }}>
+          mais curtidas
+        </option>
+        <option value="comentarios" {{ valor('criterio') === 'comentarios' ? 'selected' : '' }}>
+          mais comentários
+        </option>
+      </select>
+      @if(erro('criterio'))
+        <p id="{{ idCampo('criterio') }}-erro" data-erro="criterio" class="field__error">
+          {{ erro('criterio')[0] }}
+        </p>
+      @end
+    </div>
+  @end
+</li>

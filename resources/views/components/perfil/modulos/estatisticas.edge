@@ -1,0 +1,93 @@
+{{--
+  Módulo estatísticas: três números grandes (vídeos, duração, nota), distribuição das notas
+  em barras e linhas "rótulo: valor". O tempo é a soma das durações dos vídeos de cada
+  registro (rewatch conta de novo), não o tempo realmente visto.
+  Props: dados (PerfilModulosService.estatisticas; null = sem registros), ehMeu.
+--}}
+@let(d = $props.get('dados'))
+@let(plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`)
+@if(d)
+  <div class="grid grid-cols-3 gap-3 border-b-2 border-tinta pb-4">
+    <div class="min-w-0">
+      <p class="font-mono text-[26px] leading-tight font-bold sm:text-[30px]">{{ d.videos }}</p>
+      <p class="text-sm text-apagado">
+        {{ d.videos === 1 ? 'vídeo assistido' : 'vídeos assistidos' }}
+      </p>
+    </div>
+    <div class="min-w-0">
+      <p class="font-mono text-[26px] leading-tight font-bold sm:text-[30px]">{{ d.tempo }}</p>
+      <p class="text-sm text-apagado">duração dos vídeos registrados</p>
+    </div>
+    <div class="min-w-0">
+      <p class="font-mono text-[26px] leading-tight font-bold sm:text-[30px]">
+        {{ d.media === null ? '—' : d.media.toFixed(1).replace('.', ',') }}
+      </p>
+      <p class="text-sm text-apagado">nota média</p>
+    </div>
+  </div>
+  <p class="mt-3 text-sm text-apagado">
+    {{ plural(d.registros, 'registro', 'registros') }}
+     no total, contando quando assistiu de novo.
+
+    @if(d.semDuracao)
+      {{ plural(d.semDuracao, 'registro é de vídeo', 'registros são de vídeos') }}
+      sem duração cadastrada (conta 0).
+    @end
+  </p>
+
+  <h3 class="mt-5 text-sm font-bold">Notas dadas</h3>
+  @if(d.media !== null)
+    <ul class="mt-2 flex flex-col gap-1.5">
+      @each(n in d.notas)
+        <li class="grid grid-cols-[auto_minmax(0,1fr)_2.5rem] items-center gap-3">
+          @!disquetes({ nota: n.nota, tamanho: 12 })
+          <span class="block h-3 bg-papel" aria-hidden="true">
+            <span class="block h-full bg-rosa" style="width: {{ n.porcento }}%"></span>
+          </span>
+          <span class="text-right font-mono text-sm font-bold">
+            {{ n.qtd }}<span class="sr-only">{{ n.qtd === 1 ? ' registro' : ' registros' }}</span>
+          </span>
+        </li>
+      @end
+    </ul>
+  @else
+    <p class="mt-1 text-sm text-apagado">Nenhuma nota dada ainda.</p>
+  @end
+
+  <dl class="mt-5 border-t border-lilas text-sm">
+    <div class="flex flex-wrap justify-between gap-x-4 border-b border-lilas py-2">
+      <dt class="text-apagado">Canal mais assistido</dt>
+      <dd class="font-bold">
+        {{
+          d.canal
+            ? `${d.canal.nome} (${plural(d.canal.qtd, 'registro', 'registros')})`
+            : '—'
+        }}
+      </dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 border-b border-lilas py-2">
+      <dt class="text-apagado">Categorias</dt>
+      <dd class="font-bold">{{ d.categorias.map((c) => `${c.nome} (${c.qtd})`).join(', ') }}</dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 border-b border-lilas py-2">
+      <dt class="text-apagado">Sequência atual</dt>
+      <dd class="font-mono font-bold">{{ plural(d.sequencia.atual, 'dia', 'dias') }}</dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 border-b border-lilas py-2">
+      <dt class="text-apagado">Maior sequência</dt>
+      <dd class="font-mono font-bold">{{ plural(d.sequencia.maior, 'dia', 'dias') }}</dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 py-2">
+      <dt class="text-apagado">Dia da semana favorito</dt>
+      <dd class="font-bold">
+        {{
+          d.diaSemana
+            ? `${d.diaSemana.nome} (${plural(d.diaSemana.qtd, 'registro', 'registros')})`
+            : '—'
+        }}
+      </dd>
+    </div>
+  </dl>
+@else
+  @!perfil.modulos.vazio({ texto: 'Sem registros ainda.', ehMeu: $props.get('ehMeu') })
+@end

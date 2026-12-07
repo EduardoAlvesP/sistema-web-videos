@@ -1,0 +1,180 @@
+@layouts.app({ title: 'Editar módulos' })
+  {{--
+    Perfil modular: a lista "Seus módulos" é o formulário (inputs na ordem da lista).
+    Reordenar, remover e adicionar é feito no cliente (Alpine: editorModulos em
+    resources/js/app.js), sem arrastar: teclas ▲ ▼ × com aria-label e aviso aria-live.
+    As regras (tipos, máximos, campos) são conferidas de novo no servidor ao salvar.
+  --}}
+  @let(contagem = linhas.reduce(
+    (acc, l) => ({ ...acc, [l.tipo]: (acc[l.tipo] ?? 0) + 1 }),
+    {},
+  ))
+  <div class="page max-w-[880px] gap-10">
+    <section
+      aria-labelledby="modulos-titulo"
+      class="flex min-w-0 flex-col"
+      x-data="editorModulos"
+      data-maximo="{{ maximo }}"
+    >
+      <span class="aba">Perfil modular</span>
+      <div class="box p-5 sm:p-7">
+        <h1 id="modulos-titulo" class="font-display text-[26px] leading-tight sm:text-[30px]">
+          Editar módulos
+        </h1>
+        <p class="mt-2 text-apagado">
+          {{ `Escolha o que aparece no seu perfil, entre a vitrine e os assistidos, e em que ordem. Até ${maximo} módulos.` }}
+          @if(!personalizado)
+            Hoje o seu perfil mostra o padrão.
+          @end
+        </p>
+        <noscript>
+          <p class="mt-3 font-bold">
+            Para reordenar, adicionar ou remover módulos, ative o JavaScript. Os campos de cada módulo podem ser editados mesmo assim.
+          </p>
+        </noscript>
+        {{-- Avisos para leitor de tela: "Atividade movida para a posição 2" --}}
+        <p class="sr-only" aria-live="polite" x-text="anuncio"></p>
+        @form({ route: 'perfis.modulos.update', id: 'form-modulos', class: 'mt-8' })
+          <h2 class="font-display text-[22px] leading-tight">Seus módulos</h2>
+          @if(erros.modulos)
+            <p class="field__error mt-3" role="alert">{{ erros.modulos[0] }}</p>
+          @end
+
+          <ol x-ref="lista" class="mt-4 flex flex-col gap-3">
+            @each((linha, i) in linhas)
+              @!perfil.moduloLinha({
+                linha,
+                definicao: definicoes[linha.tipo],
+                posicao: i,
+                erros,
+              })
+            @end
+          </ol>
+          <p x-ref="vazio" class="mt-3 text-apagado" {{ linhas.length ? 'hidden' : '' }}>
+            Nenhum módulo na lista. Ao salvar assim, o perfil mostra o padrão.
+          </p>
+
+          <div class="mt-10" x-cloak>
+            <h2
+              class="font-display text-[22px] leading-tight"
+              id="adicionar-titulo"
+              tabindex="-1"
+              x-ref="adicionar"
+            >
+              Adicionar módulo
+            </h2>
+            <p
+              x-ref="cheio"
+              class="mt-2 text-apagado"
+              {{ linhas.length >= maximo ? '' : 'hidden' }}
+            >
+              {{ `A lista já tem ${maximo} módulos. Remova um para adicionar outro.` }}
+            </p>
+            <p x-ref="todos" class="mt-2 text-apagado" hidden>
+              Todos os tipos de módulo já estão na lista.
+            </p>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+              @each(t in tipos)
+                <li
+                  data-adicionar="{{ t.tipo }}"
+                  data-maximo="{{ t.maximo }}"
+                  class="flex flex-col gap-3 border-2 border-tinta bg-papel/40 p-4"
+                  {{
+                    (contagem[t.tipo] ?? 0) >= t.maximo || linhas.length >= maximo
+                      ? 'hidden'
+                      : ''
+                  }}
+                >
+                  <p class="font-bold">{{ t.rotulo }}</p>
+                  <p class="flex-1 text-sm text-apagado">{{ t.descricao }}</p>
+                  <div>
+                    @!button({
+                      text: 'Adicionar',
+                      type: 'button',
+                      variant: 'secondary',
+                      size: 'sm',
+                      class: 'mb-0',
+                      'aria-label': `Adicionar ${t.rotulo}`,
+                      'data-tipo': t.tipo,
+                      'x-on:click': 'adicionar($el.dataset.tipo)',
+                    })
+                  </div>
+                  <template data-novo="{{ t.tipo }}">
+                    @!perfil.moduloLinha({
+                      linha: {
+                        tipo: t.tipo,
+                        valores: t.inicial ?? {},
+                        indice: null,
+                      },
+                      definicao: definicoes[t.tipo],
+                      posicao: null,
+                    })
+                  </template>
+                </li>
+              @end
+            </ul>
+          </div>
+        @end
+
+        <div
+          class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t-2 border-tinta pt-6"
+          x-data="{ confirmando: false }"
+        >
+          @!button({
+            text: 'Salvar',
+            type: 'submit',
+            form: 'form-modulos',
+            class: 'mb-0',
+          })
+          @link({ route: 'perfis.show', routeParams: { id: user.id }, class: 'il' })
+            Cancelar
+          @end
+
+          <div class="ml-auto">
+            <div x-show="!confirmando">
+              @!button({
+                text: 'Restaurar padrão',
+                type: 'button',
+                variant: 'secondary',
+                class: 'mb-0',
+                'x-on:click': 'confirmando = true; $nextTick(() => $refs.manter.focus())',
+              })
+            </div>
+            {{-- Confirmação simples na própria página (sem window.confirm), como em remover_video --}}
+            <div
+              x-show="confirmando"
+              x-cloak
+              role="group"
+              aria-labelledby="restaurar-texto"
+              class="border-2 border-erro bg-white p-4"
+            >
+              <p id="restaurar-texto" class="max-w-[360px] text-sm">
+                Voltar ao padrão (Atividade, Estatísticas, Mais visto e Review em destaque)? A sua lista é apagada.
+              </p>
+              @form({
+                route: 'perfis.modulos.reset',
+                class: 'mt-3 flex flex-wrap items-center gap-3',
+              })
+                @!button({
+                  text: 'Sim, restaurar',
+                  type: 'submit',
+                  size: 'sm',
+                  class: 'mb-0',
+                })
+                @!button({
+                  text: 'Manter a minha lista',
+                  type: 'button',
+                  variant: 'secondary',
+                  size: 'sm',
+                  class: 'mb-0',
+                  'x-ref': 'manter',
+                  'x-on:click': 'confirmando = false',
+                })
+              @end
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+@end

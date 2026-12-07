@@ -1,0 +1,72 @@
+{{--
+  Módulo atividade: grade de 53 semanas x 7 dias (semana começa na segunda) com os
+  registros por dia nos últimos 12 meses. SVG gerado no servidor; a grade é decorativa e
+  o equivalente em texto é o resumo acima dela (e o <desc> do SVG).
+  Props: dados (gradeAtividade do PerfilModulosService), ehMeu, perfil, id.
+--}}
+@let(d = $props.get('dados'))
+@let(id = $props.get('id'))
+@let(cores = ['#EADFEC', '#E9A9C0', '#D6336C', '#9A2050', '#5A1535'])
+@if(d.total)
+  @let(resumo = `${d.total} ${d.total === 1 ? 'vídeo registrado' : 'vídeos registrados'} nos últimos 12 meses`)
+  @let(maisAtivo = `${d.diaMaisAtivo.data}, com ${d.diaMaisAtivo.qtd} ${d.diaMaisAtivo.qtd === 1 ? 'vídeo' : 'vídeos'}`)
+  <p class="font-bold">{{ resumo }}.</p>
+  <p class="mt-1 text-sm text-apagado">
+    Dia mais ativo:
+    <span class="font-mono font-bold text-tinta">{{ maisAtivo }}</span>.
+  </p>
+  {{-- No celular a grade rola na horizontal, já posicionada no fim (hoje) --}}
+  <div class="mt-4 overflow-x-auto pb-2" x-data x-init="$el.scrollLeft = $el.scrollWidth">
+    <svg
+      role="img"
+      aria-labelledby="{{ id }}-svg-titulo {{ id }}-svg-desc"
+      viewBox="0 0 {{ d.largura }} {{ d.altura }}"
+      width="{{ d.largura }}"
+      height="{{ d.altura }}"
+      class="block max-w-none"
+    >
+      <title id="{{ id }}-svg-titulo">Atividade de {{ $props.get('perfil').nome }}</title>
+      <desc id="{{ id }}-svg-desc">
+        {{ resumo }}, de
+        {{ d.inicio }}
+        a
+        {{ d.fim }}. Dia mais ativo:
+        {{ maisAtivo }}.
+      </desc>
+      @each(mes in d.meses)
+        <text x="{{ mes.x }}" y="11" font-size="11" fill="#2A1630" class="font-mono">
+          {{ mes.texto }}
+        </text>
+      @end
+      @each(dia in d.diasSemana)
+        <text x="0" y="{{ dia.y }}" font-size="10" fill="#654F69" class="font-mono">
+          {{ dia.texto }}
+        </text>
+      @end
+      @each(c in d.celulas)
+        <rect
+          x="{{ c.x }}"
+          y="{{ c.y }}"
+          width="{{ d.celula }}"
+          height="{{ d.celula }}"
+          fill="{{ cores[c.nivel] }}"
+        >
+          <title>{{ c.titulo }}</title>
+        </rect>
+      @end
+    </svg>
+  </div>
+  <p class="mt-2 flex items-center justify-end gap-1.5 font-mono text-xs text-apagado">
+    <span>menos</span>
+    @each(cor in cores)
+      <span class="inline-block size-3" style="background: {{ cor }}" aria-hidden="true"></span>
+    @end
+
+    <span>mais</span>
+  </p>
+@else
+  @!perfil.modulos.vazio({
+    texto: 'Nenhum vídeo registrado nos últimos 12 meses.',
+    ehMeu: $props.get('ehMeu'),
+  })
+@end

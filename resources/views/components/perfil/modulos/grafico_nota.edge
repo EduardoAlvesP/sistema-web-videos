@@ -1,0 +1,20 @@
+{{--
+  Módulo grafico_nota: média das notas por mês, últimos 12 meses, eixo fixo de 1 a 5.
+  Registro sem nota não entra na média; mês sem nota é lacuna (a linha quebra).
+  Props: dados (graficoNota do PerfilModulosService), ehMeu, id.
+--}}
+@let(d = $props.get('dados'))
+@if(d.vazio)
+  @!perfil.modulos.vazio({
+    texto: 'Nenhuma nota dada nos últimos 12 meses.',
+    ehMeu: $props.get('ehMeu'),
+  })
+@else
+  @!perfil.graficoLinha({
+    dados: d,
+    id: $props.get('id'),
+    titulo: 'Nota média por mês',
+    descricao: `Nota média por mês nos últimos 12 meses, de ${d.meses[0].completo} a ${d.meses[d.meses.length - 1].completo}, numa escala de 1 a 5. Meses sem nota ficam fora da linha. Maior valor: ${d.destaque.texto} em ${d.destaque.mes}.`,
+    coluna: 'Nota média',
+  })
+@end

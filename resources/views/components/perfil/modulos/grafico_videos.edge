@@ -1,0 +1,19 @@
+{{--
+  Módulo grafico_videos: vídeos registrados por mês, últimos 12 meses (mês sem registro = 0).
+  Props: dados (graficoVideos do PerfilModulosService), ehMeu, id.
+--}}
+@let(d = $props.get('dados'))
+@if(d.vazio)
+  @!perfil.modulos.vazio({
+    texto: 'Nenhum vídeo registrado nos últimos 12 meses.',
+    ehMeu: $props.get('ehMeu'),
+  })
+@else
+  @!perfil.graficoLinha({
+    dados: d,
+    id: $props.get('id'),
+    titulo: 'Vídeos registrados por mês',
+    descricao: `Vídeos registrados por mês nos últimos 12 meses, de ${d.meses[0].completo} a ${d.meses[d.meses.length - 1].completo}. Maior valor: ${d.destaque.texto} em ${d.destaque.mes}.`,
+    coluna: 'Vídeos',
+  })
+@end

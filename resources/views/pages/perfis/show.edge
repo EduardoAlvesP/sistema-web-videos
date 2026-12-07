@@ -1,11 +1,13 @@
 @layouts.app({ title: `Perfil de ${perfil.nome}` })
   {{--
-    Cada bloco é um componente em components/perfil/, chamado numa ordem fixa.
-    De propósito: um dia a ordem dos blocos vira configurável pelo usuário.
+    Cada bloco é um componente em components/perfil/. Ficha, vitrine, assistidos e
+    reviews têm ordem fixa; entre eles ficam os módulos, na ordem escolhida pelo dono
+    (perfil modular, components/perfil/modulos.edge).
   --}}
   <div class="page max-w-[1168px] gap-12">
     @!perfil.ficha({ perfil, contagens, ehMeu, relacao })
     @!perfil.vitrine({ favoritos, notas: notasDasFitas, ehMeu, perfil })
+    @!perfil.modulos({ modulos, ehMeu, perfil })
     <div class="grid gap-12 lg:grid-cols-2 lg:gap-10">
       @!perfil.assistidos({
         registros: assistidos,

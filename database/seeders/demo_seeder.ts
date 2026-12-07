@@ -11,6 +11,7 @@ import TagService from '#services/tag_service'
 import InteracaoReviewService from '#services/interacao_review_service'
 import Comentario from '#models/comentario'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
+import PerfilModulosService from '#services/perfil_modulos_service'
 
 /**
  * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
@@ -23,6 +24,11 @@ import { SENHA_PADRAO } from '#database/factories/user_factory'
  * últimos ~40 dias (vídeo de manhã, registro à noite), para o feed intercalar os
  * dois tipos. Base criada antes disso guarda as datas antigas (o seeder não mexe
  * no que já existe): para ver o feed espalhado, `node ace migration:fresh --seed`.
+ *
+ * Perfil modular: admin e Ana ganham um histórico de ~1 ano (registros em dias espalhados
+ * de 45 a 364 dias atrás, com sequências de dias seguidos e vídeos reassistidos), para a
+ * grade de atividade, os gráficos e as estatísticas não nascerem vazios. A Ana tem uma
+ * config de módulos salva (ordem diferente do padrão, com os dois gráficos).
  *
  * NÃO roda em produção: `environment` abaixo limita a development e testing
  * (o Lucid pula o seeder em qualquer outro NODE_ENV). Os testes não chamam
@@ -158,6 +164,10 @@ export default class DemoSeeder extends BaseSeeder {
       ['carla', 'iSNsgj1OCLA', 7, 3, 'O enigma é ótimo, mas a explicação podia ser mais curta.'],
       ['carla', 'MBRqu0YOH14', 5, null],
       ['carla', 'pTn6Ewhb27k', 1, 4],
+      // perfil modular: admin com registros ontem e hoje (sequência atual)
+      ['admin', 'fNk_zzaMoSs', 2, 4],
+      ['admin', 'MBRqu0YOH14', 1, null],
+      ['admin', 'WUvTyaaNkzM', 0, 5],
     ]
     await this.registrar(contas, v, registros)
 
@@ -247,7 +257,64 @@ export default class DemoSeeder extends BaseSeeder {
       if (!existe) await interacoes.comentar(contas[quem], review.id, texto)
     }
 
+    // Perfil modular: histórico de ~1 ano e a config de módulos da Ana
+    const acervoIds = Object.values(v).map((video) => video.id)
+    await this.historico(contas.admin, acervoIds, 7, [60, 61, 62, 63, 64, 65, 66])
+    await this.historico(contas.ana, acervoIds, 13, [100, 101, 102, 103, 104, 200, 201, 202])
+    if (!contas.ana.perfilConfig) {
+      const modulos = new PerfilModulosService()
+      contas.ana.perfilConfig = modulos.paraSalvar([
+        { tipo: 'grafico_videos' },
+        { tipo: 'estatisticas' },
+        { tipo: 'review_destaque', criterio: 'comentarios' },
+        { tipo: 'grafico_nota' },
+        { tipo: 'atividade' },
+        { tipo: 'mais_visto' },
+      ])
+      await contas.ana.save()
+    }
+
     this.resumo(Object.values(contas))
+  }
+
+  /**
+   * Histórico do perfil modular: registros em dias de 45 a 364 dias atrás, sorteados com
+   * semente fixa (a base sai igual em toda máquina), mais os dias de `seguidos` (sequência).
+   * Só entra se a pessoa ainda não tem nenhum registro com mais de 44 dias: rodar de novo
+   * não duplica.
+   */
+  private async historico(user: User, videoIds: number[], semente: number, seguidos: number[]) {
+    const limite = DateTime.now().minus({ days: 44 }).toISODate()!
+    const antigo = await Registro.query()
+      .where('user_id', user.id)
+      .where('data_assistido', '<', limite)
+      .first()
+    if (antigo) return
+
+    // gerador congruencial simples: mesmo resultado a cada execução
+    let estado = semente
+    const sortear = () => {
+      estado = (estado * 1103515245 + 12345) % 2147483648
+      return estado / 2147483648
+    }
+
+    const linhas: Array<Partial<Registro>> = []
+    for (let dias = 45; dias <= 364; dias++) {
+      const r = sortear()
+      const quantos = seguidos.includes(dias) ? 1 : r < 0.05 ? 3 : r < 0.12 ? 2 : r < 0.3 ? 1 : 0
+      for (let i = 0; i < quantos; i++) {
+        const sorteioNota = sortear()
+        linhas.push({
+          userId: user.id,
+          // poucos vídeos para muitos dias: os reassistidos aparecem sozinhos
+          videoId: videoIds[Math.floor(sortear() * videoIds.length)],
+          nota: sorteioNota < 0.15 ? null : 1 + Math.min(4, Math.floor(sorteioNota * 5.4)),
+          dataAssistido: DateTime.now().minus({ days: dias }).startOf('day'),
+          createdAt: this.momento(dias, 19 + i),
+        })
+      }
+    }
+    await Registro.createMany(linhas)
   }
 
   /** Conta pela chave natural (email); se já existe, não mexe. */

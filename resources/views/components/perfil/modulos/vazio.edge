@@ -1,0 +1,12 @@
+{{--
+  Estado vazio de um módulo do perfil: o texto sempre; a saída "Buscar vídeos" só para o
+  dono do perfil (quem visita não tem o que fazer no perfil dos outros).
+  Props: texto, ehMeu.
+--}}
+@estadoVazio({ plano: true, texto: $props.get('texto') })
+  @if($props.get('ehMeu'))
+    @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+      Buscar vídeos
+    @end
+  @end
+@end

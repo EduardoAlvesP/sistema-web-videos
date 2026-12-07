@@ -28,6 +28,7 @@ O site permite:
 | Sala de watch party                                   | ![Sala](docs/img/08-sala-watch-party.png)             |
 | Painel admin (vídeos)                                 | ![Admin](docs/img/09-admin-videos.png)                |
 | Mobile (390 px): detalhe do vídeo                     | ![Mobile](docs/img/10-mobile-detalhe-video.png)       |
+| Editar módulos do perfil                              | _pendente_ (`docs/img/11-editar-modulos.png`)         |
 
 Os prints foram tirados com a base de demonstração (seção abaixo).
 
@@ -79,11 +80,42 @@ npm run dev                   # http://localhost:3333
 | `carla@videoboxd.test` | usuário                     | `12345678` |
 | `davi@videoboxd.test`  | usuário (não segue ninguém) | `12345678` |
 
+- Admin e Ana têm cerca de um ano de registros (para a grade de atividade e os gráficos), e a Ana
+  tem módulos do perfil escolhidos, numa ordem diferente do padrão.
 - Rodar `db:seed` de novo não duplica nada.
 - O seeder só roda em `development` e `testing`; com `NODE_ENV=production` ele é ignorado.
 - Para recomeçar do zero: `node ace migration:fresh --seed`.
 - Factories para testes ficam em `database/factories/`, por exemplo
   `UserFactory.apply('admin').create()` ou `RegistroFactory.with('review').create()`.
+
+## Perfil modular
+
+O dono do perfil escolhe e ordena **módulos** em `/perfil/modulos` ("Editar módulos" no perfil);
+quem visita vê os módulos dele, entre a vitrine e os assistidos. Sem escolha, vale o padrão
+(atividade, estatísticas, mais visto, review em destaque).
+
+| Módulo             | Largura | O que mostra                                                        |
+| ------------------ | ------- | ------------------------------------------------------------------- |
+| Atividade          | cheia   | grade de 53 semanas com os registros por dia (últimos 12 meses)     |
+| Vídeos por mês     | cheia   | linha com os vídeos registrados por mês                             |
+| Nota média por mês | cheia   | linha com a média das notas por mês (mês sem nota = lacuna)         |
+| Estatísticas       | meia    | vídeos, duração, nota média e distribuição, canal, sequência e mais |
+| Mais visto         | meia    | o vídeo mais reassistido, com o carimbo "ASSISTIDO N×"              |
+| Review em destaque | meia    | a review com mais curtidas ou mais comentários                      |
+
+- **Formato** (`users.perfil_config`, JSONB; `NULL` = padrão):
+  `{ "versao": 1, "modulos": [ { "tipo": "atividade" }, { "tipo": "review_destaque", "criterio": "curtidas" } ] }`.
+  Até 8 módulos; cada tipo tem máximo de ocorrências e campos próprios. Tipos, rótulos, larguras e
+  campos ficam num registry só, em `app/services/perfil_modulos_service.ts`. Campo fora da lista do
+  tipo é descartado ao salvar, e a leitura revalida tudo: tipo desconhecido é ignorado, nunca quebra
+  a página.
+- **Gráficos em SVG gerado no servidor**, sem biblioteca de gráficos: `app/services/grafico_service.ts`
+  tem a função pura `linha()`, que calcula coordenadas, trechos da linha e eixos; o template Edge só
+  desenha. Cada gráfico tem `<title>`, `<desc>` e uma tabela oculta (para leitor de tela) com os
+  mesmos números. Os 12 meses saem do Postgres com `generate_series` (uma consulta).
+- Datas: `data_assistido` é `date`; "hoje" é o relógio do app (`TZ` do `.env`, UTC por padrão).
+- A duração total soma `videos.duracao_segundos` de cada registro; como o oEmbed não informa a
+  duração, hoje esse número fica em 0 e o módulo avisa quantos registros não têm duração.
 
 ## O banco é versionado por migrations (não por .sql)
 

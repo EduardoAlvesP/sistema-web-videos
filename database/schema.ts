@@ -232,7 +232,7 @@ export class TagSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['bio', 'createdAt', 'email', 'foto', 'id', 'nome', 'papel', 'password', 'updatedAt'] as const
+  static $columns = ['bio', 'createdAt', 'email', 'foto', 'id', 'nome', 'papel', 'password', 'perfilConfig', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column()
   declare bio: string | null
@@ -250,6 +250,8 @@ export class UserSchema extends BaseModel {
   declare papel: string
   @column({ serializeAs: null })
   declare password: string
+  @column()
+  declare perfilConfig: any | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

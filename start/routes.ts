@@ -104,6 +104,10 @@ router
     router.get('perfil/editar', [controllers.Perfis, 'edit']).as('perfis.edit')
     // PUT via method spoofing (mesmo padrão das exclusões com DELETE)
     router.put('perfil', [controllers.Perfis, 'update']).as('perfis.update')
+    // Perfil modular: só o próprio usuário (sem :id); PUT/DELETE por method spoofing
+    router.get('perfil/modulos', [controllers.Perfis, 'modulosEdit']).as('perfis.modulos.edit')
+    router.put('perfil/modulos', [controllers.Perfis, 'modulosUpdate']).as('perfis.modulos.update')
+    router.delete('perfil/modulos', [controllers.Perfis, 'modulosReset']).as('perfis.modulos.reset')
 
     router
       .post('videos/:id/favorito', [controllers.Favoritos, 'toggle'])

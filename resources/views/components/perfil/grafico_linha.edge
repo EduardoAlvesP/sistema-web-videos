@@ -1,0 +1,102 @@
+{{--
+  Gráfico de linha em SVG gerado no servidor (perfil modular). O desenho vem pronto de
+  grafico_service.linha(): aqui só se desenha. Lacuna (mês sem dado) quebra a linha.
+  Tabela visualmente oculta (sr-only) com os mesmos números.
+  Props: dados ({ grafico, meses, destaque }), id, titulo, descricao, coluna (cabeçalho
+  da tabela).
+--}}
+@let(d = $props.get('dados'))
+@let(g = d.grafico)
+@let(id = $props.get('id'))
+
+<figure class="min-w-0">
+  <div class="overflow-x-auto">
+    <svg
+      role="img"
+      aria-labelledby="{{ id }}-svg-titulo {{ id }}-svg-desc"
+      viewBox="0 0 {{ g.largura }} {{ g.altura }}"
+      width="100%"
+      class="block h-auto max-w-[900px] min-w-[560px]"
+    >
+      <title id="{{ id }}-svg-titulo">{{ $props.get('titulo') }}</title>
+      <desc id="{{ id }}-svg-desc">{{ $props.get('descricao') }}</desc>
+      @each(t in g.ticksY)
+        <line
+          x1="{{ g.area.x0 }}"
+          x2="{{ g.area.x1 }}"
+          y1="{{ t.y }}"
+          y2="{{ t.y }}"
+          stroke="#CDBBD0"
+          stroke-width="1"
+        />
+        <text
+          x="{{ g.area.x0 - 8 }}"
+          y="{{ t.y + 4 }}"
+          text-anchor="end"
+          font-size="12"
+          fill="#654F69"
+          class="font-mono"
+        >
+          {{ t.rotulo }}
+        </text>
+      @end
+      @each(r in g.rotulosX)
+        <text
+          x="{{ r.x }}"
+          y="{{ g.altura - 8 }}"
+          text-anchor="middle"
+          font-size="12"
+          fill="#2A1630"
+          class="font-mono"
+        >
+          {{ r.texto }}
+        </text>
+      @end
+      @each(segmento in g.segmentos)
+        <path
+          d="{{ segmento }}"
+          fill="none"
+          stroke="#2A1630"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+      @end
+      @each(p in g.pontos)
+        <rect
+          x="{{ p.x - 3.5 }}"
+          y="{{ p.y - 3.5 }}"
+          width="7"
+          height="7"
+          fill="#D6336C"
+          stroke="#2A1630"
+          stroke-width="1.5"
+        >
+          <title>{{ p.rotulo }}: {{ String(p.valor).replace('.', ',') }}</title>
+        </rect>
+      @end
+    </svg>
+  </div>
+  @if(d.destaque)
+    <figcaption class="mt-2 font-mono text-sm text-apagado">
+      {{ `Maior valor: ${d.destaque.texto} em ${d.destaque.mes}` }}
+    </figcaption>
+  @end
+
+  <table class="sr-only">
+    <caption>{{ $props.get('titulo') }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Mês</th>
+        <th scope="col">{{ $props.get('coluna') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(m in d.meses)
+        <tr>
+          <th scope="row">{{ m.completo }}</th>
+          <td>{{ m.texto }}</td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</figure>

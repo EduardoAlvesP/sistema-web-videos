@@ -2,15 +2,37 @@ import Registro from '#models/registro'
 import Review from '#models/review'
 import User from '#models/user'
 import Video from '#models/video'
+import PerfilModulosService, {
+  MAX_MODULOS,
+  MODULOS,
+  tiposDisponiveis,
+  type ErroModulo,
+} from '#services/perfil_modulos_service'
 import SeguidorService from '#services/seguidor_service'
 import { perfilValidator } from '#validators/perfil'
+import { perfilModulosValidator } from '#validators/perfil_modulos'
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 
+/** Erros do service -> inputErrorsBag: modulos.<posição>.<campo>, ou `modulos` (lista toda). */
+function errosParaBag(erros: ErroModulo[]) {
+  const bag: Record<string, string[]> = {}
+  for (const erro of erros) {
+    const chave = erro.posicao === null ? 'modulos' : `modulos.${erro.posicao}.${erro.campo}`
+    ;(bag[chave] ??= []).push(erro.mensagem)
+  }
+  return bag
+}
+
 /**
- * PerfisController: ver e editar o perfil (T14).
+ * PerfisController: ver e editar o perfil (T14) e os módulos do perfil (perfil modular).
+ * As regras dos módulos ficam no PerfilModulosService.
  */
+@inject()
 export default class PerfisController {
+  constructor(protected modulos: PerfilModulosService) {}
+
   /**
    * Perfil público. Inexistente -> 404. Uma consulta por bloco: vitrine,
    * assistidos recentes, reviews recentes e os números da ficha.
@@ -87,6 +109,9 @@ export default class PerfisController {
     const ehMeu = perfil.id === euId
     const relacao = ehMeu ? null : await new SeguidorService().relacao(euId, perfil.id)
 
+    // Perfil modular: módulos na ordem da config (ou o padrão), com os dados de cada um
+    const modulos = await this.modulos.carregar(perfil, this.modulos.configDoUsuario(perfil))
+
     return view.render('pages/perfis/show', {
       perfil,
       favoritos,
@@ -96,6 +121,7 @@ export default class PerfisController {
       contagens,
       ehMeu,
       relacao,
+      modulos,
     })
   }
 
@@ -132,6 +158,70 @@ export default class PerfisController {
     await user.save()
 
     session.flash('success', 'Perfil atualizado.')
+    return response.redirect().withQs(false).toRoute('perfis.show', { id: user.id })
+  }
+
+  /**
+   * Tela "Editar módulos" do usuário logado. Voltando com erro, as linhas saem do que foi
+   * enviado (valores preservados); senão, da config salva (ou do padrão).
+   */
+  async modulosEdit({ view, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const bag: Record<string, string[]> = session.flashMessages.get('inputErrorsBag', {})
+    const voltouComErro = Object.keys(bag).some((c) => c === 'modulos' || c.startsWith('modulos.'))
+
+    const linhas = voltouComErro
+      ? this.modulos.linhasDoFormulario(session.flashMessages.get('modulos'))
+      : this.modulos.configDoUsuario(user).map(({ tipo, ...valores }, indice) => ({
+          tipo,
+          valores,
+          indice,
+        }))
+
+    return view.render('pages/perfis/modulos', {
+      user,
+      linhas,
+      erros: bag,
+      definicoes: MODULOS,
+      tipos: tiposDisponiveis(),
+      maximo: MAX_MODULOS,
+      personalizado: user.perfilConfig !== null,
+    })
+  }
+
+  /** Salva a lista de módulos do usuário logado (a rota não recebe id). PRG. */
+  async modulosUpdate({ request, response, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const { modulos } = await request.validateUsing(perfilModulosValidator)
+    const resultado = this.modulos.normalizar(modulos ?? [])
+
+    if (!resultado.ok) {
+      session.flashAll()
+      session.flash('inputErrorsBag', errosParaBag(resultado.erros))
+      session.flash('error', 'Confira os módulos marcados.')
+      return response.redirect().withQs(false).toRoute('perfis.modulos.edit')
+    }
+
+    // Lista vazia = sem escolha: o perfil volta ao padrão (NULL)
+    user.perfilConfig = resultado.modulos.length ? this.modulos.paraSalvar(resultado.modulos) : null
+    await user.save()
+
+    session.flash(
+      'success',
+      resultado.modulos.length
+        ? 'Módulos do perfil salvos.'
+        : 'Nenhum módulo escolhido: o perfil volta a mostrar o padrão.'
+    )
+    return response.redirect().withQs(false).toRoute('perfis.show', { id: user.id })
+  }
+
+  /** "Restaurar padrão": apaga a config (NULL). */
+  async modulosReset({ response, auth, session }: HttpContext) {
+    const user = auth.getUserOrFail()
+    user.perfilConfig = null
+    await user.save()
+
+    session.flash('success', 'Módulos restaurados para o padrão.')
     return response.redirect().withQs(false).toRoute('perfis.show', { id: user.id })
   }
 }

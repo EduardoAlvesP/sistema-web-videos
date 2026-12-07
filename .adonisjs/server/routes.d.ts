@@ -33,6 +33,9 @@ export type ScannedRoutes = {
     'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
     'perfis.update': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.edit': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.update': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.reset': { paramsTuple?: []; params?: {} }
     'favoritos.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'favoritos.sync': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -73,6 +76,7 @@ export type ScannedRoutes = {
     'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
     'salas.sincronizar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
@@ -97,6 +101,7 @@ export type ScannedRoutes = {
     'seguidores.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.seguindo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.edit': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.edit': { paramsTuple?: []; params?: {} }
     'reviews.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'salas.show': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
     'salas.sincronizar': { paramsTuple: [ParamValue]; params: {'codigo': ParamValue} }
@@ -129,6 +134,7 @@ export type ScannedRoutes = {
     'registros.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'watchlist.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'seguidores.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'perfis.modulos.reset': { paramsTuple?: []; params?: {} }
     'reviews.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'reviews.descurtir': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'comentarios.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -137,6 +143,7 @@ export type ScannedRoutes = {
   PUT: {
     'videos.tags': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'perfis.update': { paramsTuple?: []; params?: {} }
+    'perfis.modulos.update': { paramsTuple?: []; params?: {} }
     'favoritos.sync': { paramsTuple?: []; params?: {} }
   }
 }
