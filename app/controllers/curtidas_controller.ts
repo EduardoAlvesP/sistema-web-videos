@@ -1,3 +1,4 @@
+import AcessoNegadoException from '#exceptions/acesso_negado_exception'
 import InteracaoReviewService, { CurtirPropriaError } from '#services/interacao_review_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -10,7 +11,7 @@ export default class CurtidasController {
       const review = await this.service.curtir(auth.getUserOrFail(), Number(params.id))
       return voltarParaReview(response, review.registro.videoId, review.id)
     } catch (error) {
-      if (error instanceof CurtirPropriaError) return response.forbidden(error.message)
+      if (error instanceof CurtirPropriaError) throw new AcessoNegadoException(error.message)
       throw error
     }
   }

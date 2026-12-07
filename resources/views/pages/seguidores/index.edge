@@ -85,13 +85,32 @@
             @end
           </ul>
         @else
-          <p class="mt-6 text-apagado">
-            {{
+          @estadoVazio({
+            plano: true,
+            class: 'mt-6',
+            texto:
               tipo === 'seguidores'
-                ? `Ninguém segue ${primeiroNome} ainda.`
-                : `${primeiroNome} ainda não segue ninguém.`
-            }}
-          </p>
+                ? perfil.id === euId
+                  ? 'Ninguém segue você ainda.'
+                  : `Ninguém segue ${primeiroNome} ainda.`
+                : perfil.id === euId
+                  ? 'Você ainda não segue ninguém.'
+                  : `${primeiroNome} ainda não segue ninguém.`,
+          })
+            @if(tipo === 'seguindo' && perfil.id === euId)
+              @link({ route: 'feed.index', class: 'btn btn--primary btn--sm' })
+                Ver sugestões no feed
+              @end
+            @else
+              @link({
+                route: 'perfis.show',
+                routeParams: { id: perfil.id },
+                class: 'btn btn--secondary btn--sm',
+              })
+                Voltar ao perfil
+              @end
+            @end
+          @end
         @end
       </div>
     </div>

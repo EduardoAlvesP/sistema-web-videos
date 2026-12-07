@@ -4,6 +4,8 @@
 --}}
 @let(registros = $props.get('registros'))
 @let(total = $props.get('total'))
+@let(ehMeu = $props.get('ehMeu'))
+@let(perfil = $props.get('perfil'))
 
 <section aria-labelledby="assistidos-titulo" class="min-w-0">
   <div class="flex items-baseline justify-between gap-4 border-b-2 border-tinta pb-3">
@@ -57,6 +59,16 @@
       @end
     </ul>
   @else
-    <p class="mt-4 text-apagado">Nenhum vídeo assistido ainda.</p>
+    @estadoVazio({
+      plano: true,
+      class: 'mt-4',
+      texto: ehMeu
+        ? 'Você ainda não marcou nenhum vídeo como assistido.'
+        : `${perfil.nome} ainda não marcou nenhum vídeo como assistido.`,
+    })
+      @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+        Buscar vídeos
+      @end
+    @end
   @end
 </section>

@@ -4,6 +4,8 @@
 --}}
 @let(reviews = $props.get('reviews'))
 @let(total = $props.get('total'))
+@let(ehMeu = $props.get('ehMeu'))
+@let(perfil = $props.get('perfil'))
 
 <section aria-labelledby="reviews-titulo" class="min-w-0">
   <div class="flex items-baseline justify-between gap-4 border-b-2 border-tinta pb-3">
@@ -40,6 +42,16 @@
       @end
     </ul>
   @else
-    <p class="mt-4 text-apagado">Nenhuma review escrita ainda.</p>
+    @estadoVazio({
+      plano: true,
+      class: 'mt-4',
+      texto: ehMeu
+        ? 'Você ainda não escreveu nenhuma review.'
+        : `${perfil.nome} ainda não escreveu nenhuma review.`,
+    })
+      @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+        {{ ehMeu ? 'Escolher um vídeo' : 'Buscar vídeos' }}
+      @end
+    @end
   @end
 </section>

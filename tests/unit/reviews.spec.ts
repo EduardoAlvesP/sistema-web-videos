@@ -195,7 +195,7 @@ test.group('Review: criar, editar e excluir (T13)', (group) => {
     const { user, video, registro } = await criarRegistro()
     const sem = await client.get(`/videos/${video.id}`).loginAs(user)
     sem.assertTextIncludes('Escrever review')
-    sem.assertTextIncludes('Ninguém escreveu uma review ainda.')
+    sem.assertTextIncludes('Ninguém escreveu review deste vídeo ainda.')
 
     await Review.create({ registroId: registro.id, texto: 'Minha review' })
     const com = await client.get(`/videos/${video.id}`).loginAs(user)

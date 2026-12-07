@@ -1,3 +1,4 @@
+import AcessoNegadoException from '#exceptions/acesso_negado_exception'
 import InteracaoReviewService, { SemPermissaoError } from '#services/interacao_review_service'
 import { comentarioValidator } from '#validators/comentario'
 import { voltarParaReview } from '#controllers/curtidas_controller'
@@ -39,7 +40,7 @@ export default class ComentariosController {
       session.flash('success', 'Comentário excluído.')
       return voltarParaReview(response, review.registro.videoId, review.id)
     } catch (error) {
-      if (error instanceof SemPermissaoError) return response.forbidden(error.message)
+      if (error instanceof SemPermissaoError) throw new AcessoNegadoException(error.message)
       throw error
     }
   }

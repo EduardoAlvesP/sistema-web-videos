@@ -34,7 +34,30 @@
         @end
       </ul>
     @else
-      <p class="mt-8 text-apagado">Nenhum vídeo nesta página.</p>
+      @estadoVazio({
+        class: 'mt-8',
+        titulo:
+          videos.currentPage > 1
+            ? 'Esta página está vazia.'
+            : 'Nenhum vídeo com esta tag.',
+        texto:
+          videos.currentPage > 1
+            ? 'Volte para a primeira página da tag.'
+            : 'Os vídeos que receberem a tag aparecem aqui.',
+      })
+        @if(videos.currentPage > 1)
+          @link({
+            route: 'tags.show',
+            routeParams: { slug: tag.slug },
+            class: 'btn btn--secondary btn--sm',
+          })
+            Ver a primeira página
+          @end
+        @end
+        @link({ route: 'tags.index', class: 'btn btn--primary btn--sm' })
+          Todas as tags
+        @end
+      @end
     @end
     @!paginacao({ pagina: videos })
   </div>

@@ -132,7 +132,7 @@ test.group('Reviews: filtro amigos/todos (T17)', (group) => {
     })
     const resposta = await client.get(`/videos/${video.id}?reviews=amigos`).loginAs(novato)
     resposta.assertTextIncludes('Você ainda não segue ninguém')
-    resposta.assertTextIncludes('Veja quem escreveu na aba Todas')
+    resposta.assertTextIncludes('Ver a aba Todas')
     assert.notInclude(resposta.text(), 'Review da Bia')
     assert.notInclude(resposta.text(), 'Média do seu círculo')
   })
@@ -151,7 +151,7 @@ test.group('Reviews: filtro amigos/todos (T17)', (group) => {
     await seguidores.seguir(eva.id, fe.id)
 
     const resposta = await client.get(`/videos/${video.id}?reviews=amigos`).loginAs(eva)
-    resposta.assertTextIncludes('Ninguém que você segue escreveu uma review deste vídeo ainda.')
+    resposta.assertTextIncludes('Ninguém que você segue escreveu review deste vídeo ainda.')
     resposta.assertTextIncludes('4,0 em 1 avaliação') // a nota conta para a média do círculo
   })
 

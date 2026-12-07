@@ -5,10 +5,15 @@
   --}}
   <div class="page max-w-[1168px] gap-12">
     @!perfil.ficha({ perfil, contagens, ehMeu, relacao })
-    @!perfil.vitrine({ favoritos, notas: notasDasFitas, ehMeu })
+    @!perfil.vitrine({ favoritos, notas: notasDasFitas, ehMeu, perfil })
     <div class="grid gap-12 lg:grid-cols-2 lg:gap-10">
-      @!perfil.assistidos({ registros: assistidos, total: contagens.assistidos })
-      @!perfil.reviews({ reviews, total: contagens.reviews })
+      @!perfil.assistidos({
+        registros: assistidos,
+        total: contagens.assistidos,
+        ehMeu,
+        perfil,
+      })
+      @!perfil.reviews({ reviews, total: contagens.reviews, ehMeu, perfil })
     </div>
   </div>
 @end

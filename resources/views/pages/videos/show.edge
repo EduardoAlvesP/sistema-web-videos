@@ -139,7 +139,7 @@
           </div>
         @end
 
-        <section class="box p-5" aria-label="Marcar como assistido">
+        <section id="assistido" class="box scroll-mt-6 p-5" aria-label="Marcar como assistido">
           @form({
             route: 'registros.store',
             routeParams: { id: video.id },
@@ -365,17 +365,38 @@
                 @end
               </ul>
             @elseif(abas.filtro === 'amigos' && !abas.segueAlguem)
-              <p class="text-apagado">
-                Você ainda não segue ninguém, então esta aba fica vazia.
-                <a href="{{ abas.todas.url }}" class="il">Veja quem escreveu na aba Todas</a>
-                e siga pelo perfil de quem combinar com você.
-              </p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Você ainda não segue ninguém.',
+                texto:
+                  'Esta aba mostra as reviews de quem você segue. Siga alguém pelo perfil.',
+              })
+                <a href="{{ abas.todas.url }}" class="btn btn--secondary btn--sm">
+                  Ver a aba Todas
+                </a>
+                @link({ route: 'feed.index', class: 'btn btn--primary btn--sm' })
+                  Encontrar quem seguir
+                @end
+              @end
             @elseif(abas.filtro === 'amigos')
-              <p class="text-apagado">
-                Ninguém que você segue escreveu uma review deste vídeo ainda.
-              </p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Ninguém que você segue escreveu review deste vídeo ainda.',
+                texto: 'Veja as reviews de todo mundo ou escreva a sua.',
+              })
+                <a href="{{ abas.todas.url }}" class="btn btn--secondary btn--sm">
+                  Ver a aba Todas
+                </a>
+                <a href="#assistido" class="btn btn--primary btn--sm">Escrever a minha</a>
+              @end
             @else
-              <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Ninguém escreveu review deste vídeo ainda.',
+                texto: 'Marque o vídeo como assistido e escreva a primeira.',
+              })
+                <a href="#assistido" class="btn btn--primary btn--sm">Escrever a primeira</a>
+              @end
             @end
           </div>
         </section>
@@ -421,7 +442,7 @@
               </ul>
             @else
               <p class="text-apagado" x-show="!editando">
-                Sem tags ainda. Marque o vídeo para ele aparecer nas páginas de tag.
+                Este vídeo ainda não tem tags. Use “Editar tags” para marcá-lo.
               </p>
             @end
             @if(tags.podeEditar)

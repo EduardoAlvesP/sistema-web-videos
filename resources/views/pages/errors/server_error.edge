@@ -1,18 +1,21 @@
 @layouts.marketing({ title: 'Algo deu errado' })
-  <main class="flex justify-center px-4 py-16">
-    <article class="box w-full max-w-[580px] p-6 sm:p-10">
-      <span class="border-2 border-erro px-2.5 py-0.5 font-mono font-bold text-erro">
-        {{ error.code || 500 }}
-      </span>
-      <h1 class="mt-6 font-display text-2xl sm:text-3xl">Algo deu errado</h1>
-      <p class="mt-3 text-apagado">
-        O servidor encontrou um erro inesperado. Tente de novo em instantes.
-      </p>
-      <div class="mt-7">
-        @link({ route: 'home', class: 'btn btn--primary' })
-          Voltar ao início
-        @end
-      </div>
-    </article>
-  </main>
+  @erroPagina({
+    codigo: 500,
+    tom: 'erro',
+    titulo: 'Algo deu errado do nosso lado',
+    texto:
+      'Não foi possível concluir o pedido. Tente de novo; se continuar, volte ao início.',
+  })
+    <a
+      href="{{
+        request.method() === 'GET'
+          ? request.url(true)
+          : request.header('referer') || urlFor('home')
+      }}"
+      class="btn btn--secondary"
+    >
+      Tentar de novo
+    </a>
+    @!saidaInicio()
+  @end
 @end

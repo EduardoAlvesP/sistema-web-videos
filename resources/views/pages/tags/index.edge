@@ -20,12 +20,15 @@
         @end
       </ul>
     @else
-      <div class="box mt-6 max-w-[620px] p-6">
-        <p class="font-bold">Nenhuma tag ainda</p>
-        <p class="mt-2 text-apagado">
-          Quem publica um vídeo pode marcá-lo com tags na página do vídeo.
-        </p>
-      </div>
+      @estadoVazio({
+        class: 'mt-6',
+        titulo: 'Nenhuma tag ainda.',
+        texto: 'Quem publica um vídeo pode marcá-lo com tags na página do vídeo.',
+      })
+        @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+          Buscar vídeos
+        @end
+      @end
     @end
   </div>
 @end

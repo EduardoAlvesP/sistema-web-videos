@@ -1,3 +1,4 @@
+import AcessoNegadoException from '#exceptions/acesso_negado_exception'
 import Registro from '#models/registro'
 import Review from '#models/review'
 import Video from '#models/video'
@@ -97,7 +98,7 @@ export default class VideosController {
       const { video, jaExistia } = await enviarVideo(youtube, youtubeId, auth.getUserOrFail())
       session.flash(
         'success',
-        jaExistia ? 'Esse vídeo já estava no ytboxd' : 'Vídeo enviado com sucesso'
+        jaExistia ? 'Esse vídeo já estava no videoboxd' : 'Vídeo enviado com sucesso'
       )
       return response.redirect().toRoute('videos.show', { id: video.id })
     } catch (error) {
@@ -261,7 +262,7 @@ export default class VideosController {
   async tags({ params, request, response, auth, session }: HttpContext) {
     const video = await Video.findOrFail(params.id)
     if (!podeEditarTags(video, auth.getUserOrFail())) {
-      return response.forbidden('Só quem publicou o vídeo ou um admin pode mudar as tags')
+      throw new AcessoNegadoException('Só quem publicou o vídeo ou um admin pode mudar as tags')
     }
 
     const { tags } = await request.validateUsing(tagsValidator)
@@ -298,7 +299,7 @@ export default class VideosController {
       if (!motivo) await video.delete()
       return motivo
     })
-    if (bloqueio) return response.forbidden(bloqueio.mensagem)
+    if (bloqueio) throw new AcessoNegadoException(bloqueio.mensagem)
 
     session.flash('success', 'Vídeo removido do acervo.')
     // DELETE chega com ?_method=DELETE; withQs(false) não deixa isso seguir no redirect

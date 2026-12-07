@@ -78,7 +78,11 @@
           @else
             <p class="text-sm text-apagado">
               
+              
+              
               Nenhum vídeo tem tag ainda.
+
+
 
               @link({ route: 'tags.index', class: 'il' })
                 Página de tags
@@ -115,17 +119,28 @@
         @end
       </ul>
     @else
-      <div class="box mt-4 max-w-[620px] p-6">
-        <p class="font-bold">Nenhum vídeo encontrado</p>
-        <p class="mt-2 text-apagado">
-          <span>{{ resumo ? 'Tente outro filtro ou' : 'O acervo ainda está vazio.' }}</span>
-          @link({ route: 'videos.create', class: 'il' })
-            arquive um vídeo do YouTube
+      @estadoVazio({
+        class: 'mt-4',
+        titulo: q
+          ? `Nenhum vídeo encontrado para “${q}”.`
+          : tagSlug
+            ? 'Nenhum vídeo encontrado com esta tag.'
+            : resumo
+              ? 'Nenhum vídeo encontrado com estes filtros.'
+              : 'O acervo ainda está vazio.',
+        texto: resumo
+          ? 'Tire um filtro ou envie o vídeo que você procura.'
+          : 'Envie o primeiro vídeo colando o link do YouTube.',
+      })
+        @if(resumo)
+          @link({ route: 'videos.index', class: 'btn btn--secondary btn--sm' })
+            Limpar filtros
           @end
-
-          <span>colando o link dele.</span>
-        </p>
-      </div>
+        @end
+        @link({ route: 'videos.create', class: 'btn btn--primary btn--sm' })
+          Enviar um vídeo
+        @end
+      @end
     @end
     @!paginacao({ pagina: videos })
   </div>

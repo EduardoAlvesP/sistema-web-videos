@@ -12,9 +12,21 @@
       <div class="box min-w-0 p-5 sm:p-7">
         <h1 class="font-display text-[28px] leading-tight sm:text-[32px]">Quem você segue</h1>
         @if(feed.vazio)
-          <p class="mt-4">Você ainda não segue ninguém.</p>
+          @estadoVazio({
+            plano: true,
+            class: 'mt-4',
+            titulo: 'Você ainda não segue ninguém.',
+            texto: feed.sugestoes.length
+              ? 'O feed mostra o que quem você segue assistiu. Comece por quem mais tem assistido:'
+              : 'Quando outras pessoas criarem conta, elas aparecem aqui para você seguir.',
+          })
+            @if(!feed.sugestoes.length)
+              @link({ route: 'videos.index', class: 'btn btn--secondary btn--sm' })
+                Buscar vídeos
+              @end
+            @end
+          @end
           @if(feed.sugestoes.length)
-            <p class="mt-1 text-apagado">Comece por quem mais tem assistido:</p>
             <ul class="mt-5 border-t-2 border-tinta">
               @each(pessoa in feed.sugestoes)
                 <li class="flex min-w-0 items-center gap-4 border-b border-lilas py-3">
@@ -56,9 +68,20 @@
             </ul>
           @end
         @elseif(!feed.itens.length)
-          <p class="mt-4 text-apagado">
-            Quem você segue ainda não assistiu nem arquivou nada. Volte daqui a pouco.
-          </p>
+          @estadoVazio({
+            plano: true,
+            class: 'mt-4',
+            titulo: 'Quem você segue ainda não fez nada.',
+            texto:
+              'Ninguém assistiu nem arquivou um vídeo por enquanto. Que tal começar você?',
+          })
+            @link({ route: 'videos.create', class: 'btn btn--primary btn--sm' })
+              Enviar um vídeo
+            @end
+            @link({ route: 'videos.index', class: 'btn btn--secondary btn--sm' })
+              Buscar vídeos
+            @end
+          @end
         @else
           <ul class="mt-6 border-t-2 border-tinta">
             @each(item in feed.itens)
