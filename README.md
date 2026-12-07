@@ -160,7 +160,7 @@ Formato: decisão — motivo.
 - Watch party em tempo real com Transmit (SSE): o host comanda o player pela IFrame API e os demais seguem; o chat tem limite de mensagens.
 - Dados do YouTube pelo `app/services/youtube_client.ts`, que usa o endpoint oEmbed (título, capa e canal). Não usa a YouTube Data API e **não exige chave nem variável de ambiente**; por isso duração e categoria não são preenchidas. O cliente é isolado para poder ser trocado e para os testes não acessarem a rede.
 - IDs numéricos nas URLs (`/videos/12`) — simples de implementar; UUID ou slug seria melhoria.
-- Testes com Japa (suítes `unit` e `functional`), factories e seeds em `database/`, CI no GitHub Actions (`ci.yml`: lint, typecheck, build, migrations e testes; `autoria.yml`: autoria dos commits).
+- Testes com Japa (suítes `unit` e `functional`), factories e seeds em `database/`, CI no GitHub Actions (`ci.yml`: lint, typecheck, build, migrations e testes).
 - Páginas de erro (403, 404, 429, 500) e estados vazios em português, sem expor stack nem mensagem interna.
 
 ## Diagrama do modelo
