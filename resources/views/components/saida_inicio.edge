@@ -1,0 +1,14 @@
+{{--
+  Saída padrão das páginas de erro: login para quem sabidamente não está logado,
+  início nos outros casos. Endereço que não existe nem passa pelo middleware de
+  sessão (auth ausente): aí vale o início, que oferece "Entrar" a quem precisa.
+--}}
+@if(auth && !auth.user)
+  @link({ route: 'session.create', class: 'btn btn--primary' })
+    Entrar
+  @end
+@else
+  @link({ route: 'home', class: 'btn btn--primary' })
+    Voltar ao início
+  @end
+@end

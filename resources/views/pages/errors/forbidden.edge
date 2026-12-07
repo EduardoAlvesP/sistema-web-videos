@@ -1,14 +1,10 @@
-@layouts.app({ title: 'Acesso negado' })
-  <div class="flex w-full justify-center px-4 py-16">
-    <article class="box w-full max-w-[580px] p-6 sm:p-10">
-      <span class="border-2 border-erro px-2.5 py-0.5 font-mono font-bold text-erro">403</span>
-      <h1 class="mt-6 font-display text-2xl sm:text-3xl">Acesso negado</h1>
-      <p class="mt-3 text-apagado">Você não tem permissão para ver esta página.</p>
-      <div class="mt-7">
-        @link({ route: 'home', class: 'btn btn--primary' })
-          Voltar ao início
-        @end
-      </div>
-    </article>
-  </div>
+@layouts.marketing({ title: 'Acesso negado' })
+  @erroPagina({
+    codigo: 403,
+    tom: 'erro',
+    titulo: 'Você não tem acesso a esta página',
+    texto: motivo || 'Esta ação é restrita a quem tem permissão para ela.',
+  })
+    @!saidaInicio()
+  @end
 @end

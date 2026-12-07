@@ -1,0 +1,16 @@
+{{--
+  Estado vazio de uma lista: o que falta e a próxima ação.
+  Props: texto (obrigatório), titulo (opcional, em negrito), plano (true tira o quadro,
+  para usar dentro de um box que já existe), class.
+  Slot: as saídas (links e teclas).
+--}}
+<div
+  class="{{ $props.get('plano') ? '' : 'box p-6' }} max-w-[620px] {{ $props.get('class') ?? '' }}"
+>
+  @if($props.get('titulo'))
+    <p class="font-bold">{{ $props.get('titulo') }}</p>
+  @end
+
+  <p class="{{ $props.get('titulo') ? 'mt-2 ' : '' }}text-apagado">{{ $props.get('texto') }}</p>
+  <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">{{{ await $slots.main() }}}</div>
+</div>

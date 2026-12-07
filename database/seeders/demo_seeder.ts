@@ -7,18 +7,28 @@ import User from '#models/user'
 import Video from '#models/video'
 import FavoritoService from '#services/favorito_service'
 import SeguidorService from '#services/seguidor_service'
+import TagService from '#services/tag_service'
+import InteracaoReviewService from '#services/interacao_review_service'
+import Comentario from '#models/comentario'
 import { SENHA_PADRAO } from '#database/factories/user_factory'
+import PerfilModulosService from '#services/perfil_modulos_service'
 
 /**
  * Base de demonstração (T35): 5 contas, 4 canais, 10 vídeos REAIS do YouTube
  * (player e capa funcionam), ~20 registros com um rewatch, 8 reviews,
- * watchlist, a vitrine completa do admin e follows (com dois pares de amigos).
+ * watchlist, a vitrine completa do admin, follows (com dois pares de amigos) e
+ * 8 tags espalhadas pelos vídeos (T27), curtidas e 6 comentários nas reviews (T18/T28).
  * Uso: `node ace db:seed`.
  *
  * T19 (feed): vídeos, registros e reviews nascem com created_at espalhados nos
  * últimos ~40 dias (vídeo de manhã, registro à noite), para o feed intercalar os
  * dois tipos. Base criada antes disso guarda as datas antigas (o seeder não mexe
  * no que já existe): para ver o feed espalhado, `node ace migration:fresh --seed`.
+ *
+ * Perfil modular: admin e Ana ganham um histórico de ~1 ano (registros em dias espalhados
+ * de 45 a 364 dias atrás, com sequências de dias seguidos e vídeos reassistidos), para a
+ * grade de atividade, os gráficos e as estatísticas não nascerem vazios. A Ana tem uma
+ * config de módulos salva (ordem diferente do padrão, com os dois gráficos).
  *
  * NÃO roda em produção: `environment` abaixo limita a development e testing
  * (o Lucid pula o seeder em qualquer outro NODE_ENV). Os testes não chamam
@@ -154,6 +164,10 @@ export default class DemoSeeder extends BaseSeeder {
       ['carla', 'iSNsgj1OCLA', 7, 3, 'O enigma é ótimo, mas a explicação podia ser mais curta.'],
       ['carla', 'MBRqu0YOH14', 5, null],
       ['carla', 'pTn6Ewhb27k', 1, 4],
+      // perfil modular: admin com registros ontem e hoje (sequência atual)
+      ['admin', 'fNk_zzaMoSs', 2, 4],
+      ['admin', 'MBRqu0YOH14', 1, null],
+      ['admin', 'WUvTyaaNkzM', 0, 5],
     ]
     await this.registrar(contas, v, registros)
 
@@ -187,7 +201,125 @@ export default class DemoSeeder extends BaseSeeder {
       await seguidores.seguir(contas[quem].id, contas[segue].id)
     }
 
+    // Tags (T27): 8 tags espalhadas pelo acervo. substituir() troca a lista inteira
+    // pela mesma, então rodar de novo não duplica nada.
+    const tags: Record<string, string> = {
+      'h6fcK_fRYaI': 'animação, filosofia',
+      'MBRqu0YOH14': 'animação, filosofia, ciência',
+      'pTn6Ewhb27k': 'física, ciência',
+      'iSNsgj1OCLA': 'matemática, ciência',
+      '97t7Xj_iBv0': 'física, engenharia, ciência',
+      'aircAruvnKk': 'matemática, inteligência artificial, programação',
+      'fNk_zzaMoSs': 'matemática',
+      'WUvTyaaNkzM': 'matemática',
+      'DHjqpvDnNGE': 'programação',
+      'zQnBQ4tB3ZA': 'programação',
+    }
+    const tagService = new TagService()
+    for (const [youtubeId, lista] of Object.entries(tags)) {
+      await tagService.substituir(v[youtubeId], lista)
+    }
+
+    // Curtidas e comentários (T18/T28). Curtir repetido é ignorado; comentário só entra
+    // se o mesmo texto ainda não existe naquela review (rodar de novo não duplica).
+    const reviews = await Review.query().preload('registro')
+    const reviewDe = (quem: keyof typeof contas, youtubeId: string) =>
+      reviews.find(
+        (r) => r.registro.userId === contas[quem].id && r.registro.videoId === v[youtubeId].id
+      )!
+    const interacoes = new InteracaoReviewService()
+    const curtidas: Array<[keyof typeof contas, keyof typeof contas, string]> = [
+      ['ana', 'admin', 'h6fcK_fRYaI'],
+      ['bruno', 'admin', 'h6fcK_fRYaI'],
+      ['carla', 'admin', 'h6fcK_fRYaI'],
+      ['admin', 'ana', 'h6fcK_fRYaI'],
+      ['carla', 'ana', 'pTn6Ewhb27k'],
+      ['ana', 'bruno', 'zQnBQ4tB3ZA'],
+      ['admin', 'carla', '97t7Xj_iBv0'],
+      ['ana', 'admin', 'aircAruvnKk'],
+    ]
+    for (const [quem, autor, video] of curtidas) {
+      await interacoes.curtir(contas[quem], reviewDe(autor, video).id)
+    }
+    const comentarios: Array<[keyof typeof contas, keyof typeof contas, string, string]> = [
+      ['ana', 'admin', 'h6fcK_fRYaI', 'Concordo, a segunda vez é outra experiência.'],
+      ['admin', 'admin', 'h6fcK_fRYaI', 'Valeu, Ana! Vale ver de novo com legenda.'],
+      ['bruno', 'ana', 'h6fcK_fRYaI', 'Chorou mesmo? Achei bonito, mas previsível.'],
+      ['ana', 'bruno', 'h6fcK_fRYaI', 'Previsível só depois que você sabe o final.'],
+      ['carla', 'ana', 'pTn6Ewhb27k', 'Esse vídeo mudou minha aula de física.'],
+      ['admin', 'carla', 'iSNsgj1OCLA', 'Mais curta, mas perderia a graça do enigma.'],
+    ]
+    for (const [quem, autor, video, texto] of comentarios) {
+      const review = reviewDe(autor, video)
+      const existe = await Comentario.query()
+        .where({ review_id: review.id, user_id: contas[quem].id, texto })
+        .first()
+      if (!existe) await interacoes.comentar(contas[quem], review.id, texto)
+    }
+
+    // Perfil modular: histórico de ~1 ano e a config de módulos da Ana
+    const acervoIds = Object.values(v).map((video) => video.id)
+    await this.historico(contas.admin, acervoIds, 7, [60, 61, 62, 63, 64, 65, 66])
+    await this.historico(contas.ana, acervoIds, 13, [100, 101, 102, 103, 104, 200, 201, 202])
+    if (!contas.ana.perfilConfig) {
+      const modulos = new PerfilModulosService()
+      contas.ana.perfilConfig = modulos.paraSalvar([
+        { tipo: 'grafico_videos' },
+        { tipo: 'estatisticas' },
+        {
+          tipo: 'citacao',
+          texto: 'O universo não é obrigado a fazer sentido para você.',
+          fonte: 'Neil deGrasse Tyson',
+        },
+        { tipo: 'review_destaque', criterio: 'comentarios' },
+        { tipo: 'grafico_nota' },
+        { tipo: 'atividade' },
+        { tipo: 'mais_visto' },
+      ])
+      await contas.ana.save()
+    }
+
     this.resumo(Object.values(contas))
+  }
+
+  /**
+   * Histórico do perfil modular: registros em dias de 45 a 364 dias atrás, sorteados com
+   * semente fixa (a base sai igual em toda máquina), mais os dias de `seguidos` (sequência).
+   * Só entra se a pessoa ainda não tem nenhum registro com mais de 44 dias: rodar de novo
+   * não duplica.
+   */
+  private async historico(user: User, videoIds: number[], semente: number, seguidos: number[]) {
+    const limite = DateTime.now().minus({ days: 44 }).toISODate()!
+    const antigo = await Registro.query()
+      .where('user_id', user.id)
+      .where('data_assistido', '<', limite)
+      .first()
+    if (antigo) return
+
+    // gerador congruencial simples: mesmo resultado a cada execução
+    let estado = semente
+    const sortear = () => {
+      estado = (estado * 1103515245 + 12345) % 2147483648
+      return estado / 2147483648
+    }
+
+    const linhas: Array<Partial<Registro>> = []
+    for (let dias = 45; dias <= 364; dias++) {
+      const r = sortear()
+      const quantos = seguidos.includes(dias) ? 1 : r < 0.05 ? 3 : r < 0.12 ? 2 : r < 0.3 ? 1 : 0
+      for (let i = 0; i < quantos; i++) {
+        const sorteioNota = sortear()
+        linhas.push({
+          userId: user.id,
+          // poucos vídeos para muitos dias: os reassistidos aparecem sozinhos
+          videoId: videoIds[Math.floor(sortear() * videoIds.length)],
+          nota: sorteioNota < 0.15 ? null : 1 + Math.min(4, Math.floor(sorteioNota * 5.4)),
+          dataAssistido: DateTime.now().minus({ days: dias }).startOf('day'),
+          createdAt: this.momento(dias, 19 + i),
+        })
+      }
+    }
+    await Registro.createMany(linhas)
   }
 
   /** Conta pela chave natural (email); se já existe, não mexe. */

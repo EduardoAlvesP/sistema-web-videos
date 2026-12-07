@@ -8,6 +8,9 @@ export const controllers = {
     Users: () => import('#controllers/admin/users_controller'),
     Videos: () => import('#controllers/admin/videos_controller'),
   },
+  Comentarios: () => import('#controllers/comentarios_controller'),
+  Compartilhar: () => import('#controllers/compartilhar_controller'),
+  Curtidas: () => import('#controllers/curtidas_controller'),
   Favoritos: () => import('#controllers/favoritos_controller'),
   Feed: () => import('#controllers/feed_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
@@ -17,6 +20,7 @@ export const controllers = {
   Salas: () => import('#controllers/salas_controller'),
   Seguidores: () => import('#controllers/seguidores_controller'),
   Session: () => import('#controllers/session_controller'),
+  Tags: () => import('#controllers/tags_controller'),
   Videos: () => import('#controllers/videos_controller'),
   Watchlist: () => import('#controllers/watchlist_controller'),
 }

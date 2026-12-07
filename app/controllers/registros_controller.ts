@@ -1,3 +1,4 @@
+import AcessoNegadoException from '#exceptions/acesso_negado_exception'
 import Registro from '#models/registro'
 import Review from '#models/review'
 import Video from '#models/video'
@@ -50,7 +51,7 @@ export default class RegistrosController {
   async destroy({ params, response, auth, session }: HttpContext) {
     const registro = await Registro.findOrFail(params.id)
     if (registro.userId !== auth.getUserOrFail().id) {
-      return response.forbidden('Você não pode remover este registro')
+      throw new AcessoNegadoException('Você não pode remover este registro')
     }
 
     await registro.delete()

@@ -29,7 +29,7 @@
             href: `https://www.youtube.com/watch?v=${video.youtubeId}`,
             target: '_blank',
             rel: 'noopener noreferrer',
-            class: 'il inline-flex items-center gap-1.5',
+            class: 'il inline-flex items-center gap-1.5 max-sm:py-3',
           })
             Ver no YouTube
             @svg('lucide:external-link', {
@@ -39,6 +39,45 @@
             })
           @end
         </p>
+        {{-- Copiar link: URL absoluta do /v/:id. Se o clipboard falhar, seleciona o texto. --}}
+        <div
+          class="mt-2"
+          x-data="{
+            copiado: false,
+            timer: null,
+            async copiar() {
+            const campo = this.$refs.url
+            try {
+            await navigator.clipboard.writeText(campo.value)
+            } catch (e) {
+            campo.select()
+            try { document.execCommand('copy') } catch (e2) { return }
+            }
+            this.copiado = true
+            clearTimeout(this.timer)
+            this.timer = setTimeout(() => (this.copiado = false), 2000)
+            },
+            }"
+        >
+          <input
+            type="text"
+            readonly
+            tabindex="-1"
+            aria-hidden="true"
+            x-ref="url"
+            value="{{ urlAbsoluta(urlFor('compartilhar.video', { id: video.id })) }}"
+            class="sr-only"
+          />
+          <button
+            type="button"
+            class="il inline-flex items-center gap-1.5 max-sm:py-3"
+            x-on:click="copiar()"
+          >
+            @svg('lucide:link', { width: 15, height: 15, 'aria-hidden': 'true' })
+            <span x-text="copiado ? 'Copiado' : 'Copiar link'">Copiar link</span>
+          </button>
+          <span class="sr-only" aria-live="polite" x-text="copiado ? 'Link copiado' : ''"></span>
+        </div>
       </div>
       {{-- Coluna de dados e registro --}}
       <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -104,7 +143,7 @@
           </div>
         @end
 
-        <section class="box p-5" aria-label="Marcar como assistido">
+        <section id="assistido" class="box scroll-mt-6 p-5" aria-label="Marcar como assistido">
           @form({
             route: 'registros.store',
             routeParams: { id: video.id },
@@ -189,6 +228,7 @@
                     })
                       @!button({
                         text: 'Remover',
+                        'aria-label': `Remover o registro de ${registro.dataAssistido.toFormat('dd/MM/yyyy')}`,
                         type: 'submit',
                         variant: 'secondary',
                         size: 'sm',
@@ -255,14 +295,14 @@
           <nav aria-label="Filtrar reviews" class="flex flex-wrap items-end gap-x-1.5">
             @each(aba in abas.itens)
               @if(abas.filtro === aba.chave)
-                <a href="{{ aba.url }}" aria-current="page" class="aba">
+                <a href="{{ aba.url }}" aria-current="page" class="aba max-sm:min-h-11">
                   {{ aba.rotulo }}
                   <span class="font-mono">({{ aba.total }})</span>
                 </a>
               @else
                 <a
                   href="{{ aba.url }}"
-                  class="aba mb-0 border-b-2 bg-papel font-semibold text-apagado hover:text-tinta"
+                  class="aba mb-0 border-b-2 bg-papel font-semibold text-apagado hover:text-tinta max-sm:min-h-11"
                 >
                   {{ aba.rotulo }}
                   <span class="font-mono">({{ aba.total }})</span>
@@ -274,7 +314,7 @@
             @if(reviews.length)
               <ul class="grid gap-7 md:grid-cols-2 lg:grid-cols-1">
                 @each(review in reviews)
-                  <li class="min-w-0">
+                  <li class="min-w-0 scroll-mt-6" id="review-{{ review.id }}">
                     <article class="ficha h-full min-w-0">
                       <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                         @link({
@@ -312,6 +352,7 @@
                           })
                             @!button({
                               text: 'Excluir',
+                              'aria-label': 'Excluir a sua review',
                               type: 'submit',
                               variant: 'secondary',
                               size: 'sm',
@@ -320,40 +361,134 @@
                           @end
                         </div>
                       @end
+                      @!reviewInteracoes({
+                        review,
+                        info: interacoes.get(review.id),
+                        eu: auth.user,
+                      })
                     </article>
                   </li>
                 @end
               </ul>
             @elseif(abas.filtro === 'amigos' && !abas.segueAlguem)
-              <p class="text-apagado">
-                Você ainda não segue ninguém, então esta aba fica vazia.
-                <a href="{{ abas.todas.url }}" class="il">Veja quem escreveu na aba Todas</a>
-                e siga pelo perfil de quem combinar com você.
-              </p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Você ainda não segue ninguém.',
+                texto:
+                  'Esta aba mostra as reviews de quem você segue. Siga alguém pelo perfil.',
+              })
+                <a href="{{ abas.todas.url }}" class="btn btn--secondary btn--sm">
+                  Ver a aba Todas
+                </a>
+                @link({ route: 'feed.index', class: 'btn btn--primary btn--sm' })
+                  Encontrar quem seguir
+                @end
+              @end
             @elseif(abas.filtro === 'amigos')
-              <p class="text-apagado">
-                Ninguém que você segue escreveu uma review deste vídeo ainda.
-              </p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Ninguém que você segue escreveu review deste vídeo ainda.',
+                texto: 'Veja as reviews de todo mundo ou escreva a sua.',
+              })
+                <a href="{{ abas.todas.url }}" class="btn btn--secondary btn--sm">
+                  Ver a aba Todas
+                </a>
+                <a href="#assistido" class="btn btn--primary btn--sm">Escrever a minha</a>
+              @end
             @else
-              <p class="text-apagado">Ninguém escreveu uma review ainda.</p>
+              @estadoVazio({
+                plano: true,
+                titulo: 'Ninguém escreveu review deste vídeo ainda.',
+                texto: 'Marque o vídeo como assistido e escreva a primeira.',
+              })
+                <a href="#assistido" class="btn btn--primary btn--sm">Escrever a primeira</a>
+              @end
             @end
           </div>
         </section>
-        {{-- Tags --}}
-        <section class="mt-14">
-          <h2 class="mb-4 font-display text-xl">Tags</h2>
-          @if(video.tags.length)
-            <ul class="flex flex-wrap gap-2.5">
-              @each(tag in video.tags)
-                <li class="border-2 border-tinta bg-white px-2.5 py-0.5 font-mono text-sm">
-                  {{ tag.nome }}
-                </li>
+        {{--
+          Tags (T27): etiquetas que levam à página da tag. "Editar tags" (quem publicou ou
+          admin) abre o campo aqui mesmo (Alpine); com erro de validação já abre aberto.
+          Sem tags e sem permissão: a seção some.
+        --}}
+        @let(errosTags = flashMessages.get('inputErrorsBag', {}).tags)
+        @if(video.tags.length || tags.podeEditar)
+          <section
+            id="tags"
+            class="mt-14 scroll-mt-6"
+            aria-labelledby="tags-titulo"
+            x-data="{ editando: {{ errosTags ? 'true' : 'false' }}, fechar() { this.editando = false; this.$nextTick(() => this.$refs.abrir.focus()) } }"
+          >
+            <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h2 id="tags-titulo" class="font-display text-xl">Tags</h2>
+              @if(tags.podeEditar)
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm mb-0"
+                  x-show="!editando"
+                  x-ref="abrir"
+                  aria-controls="form-tags"
+                  @click="editando = true; $nextTick(() => $refs.campoTags.focus())"
+                >
+                  Editar tags
+                </button>
               @end
-            </ul>
-          @else
-            <p class="text-apagado">Em breve</p>
-          @end
-        </section>
+            </div>
+            @if(video.tags.length)
+              <ul class="flex flex-wrap gap-2.5" x-show="!editando">
+                @each(tag in video.tags)
+                  <li>
+                    @link({
+                      route: 'tags.show',
+                      routeParams: { slug: tag.slug },
+                      class: 'etiqueta',
+                    })
+                      {{ tag.nome }}
+                    @end
+                  </li>
+                @end
+              </ul>
+            @else
+              <p class="text-apagado" x-show="!editando">
+                Este vídeo ainda não tem tags. Use “Editar tags” para marcá-lo.
+              </p>
+            @end
+            @if(tags.podeEditar)
+              @form({
+                route: 'videos.tags',
+                routeParams: { id: video.id },
+                method: 'POST',
+                class: 'box flex max-w-[560px] flex-col gap-4 p-4',
+                id: 'form-tags',
+                'x-show': 'editando',
+                'x-cloak': true,
+                '@keydown.escape': 'fechar()',
+              })
+                @field.root({ name: 'tags', id: 'campo-tags' })
+                  @!field.label({ text: 'Tags (separadas por vírgula, até 5)' })
+                  @!input.control({
+                    value: tags.texto,
+                    maxlength: 500,
+                    autocomplete: 'off',
+                    placeholder: 'ex.: relojoaria, mecânica, documentário',
+                    'x-ref': 'campoTags',
+                  })
+                  <p class="field__hint">
+                    De 2 a 24 caracteres cada: letras, números, espaço e hífen. Campo vazio tira todas.
+                  </p>
+                  @!field.error()
+                @end
+
+                <div class="flex flex-wrap gap-2">
+                  @!button({ text: 'Salvar', type: 'submit', size: 'sm', class: 'mb-0' })
+                  <button type="button" class="btn btn--secondary btn--sm mb-0" @click="fechar()">
+                    Cancelar
+                  </button>
+                </div>
+              @end
+            @end
+          </section>
+        @end
       </div>
     </div>
   </div>

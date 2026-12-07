@@ -58,14 +58,15 @@
             </table>
           </div>
         @else
-          <p class="p-5 text-apagado">
-            <span>Nenhum vídeo cadastrado.</span>
-            @link({ route: 'videos.create', class: 'il' })
-              Envie o primeiro vídeo
+          @estadoVazio({
+            plano: true,
+            class: 'p-5',
+            texto: 'Nenhum vídeo cadastrado.',
+          })
+            @link({ route: 'videos.create', class: 'btn btn--primary btn--sm' })
+              Enviar o primeiro vídeo
             @end
-
-            <span>colando o link do YouTube.</span>
-          </p>
+          @end
         @end
       </div>
     </div>

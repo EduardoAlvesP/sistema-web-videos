@@ -16,26 +16,30 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * In debug mode, the exception handler will display verbose errors
    * with pretty printed stack traces.
    */
-  protected debug = !app.inProduction
+  protected debug = app.inDev
 
   /**
-   * Status pages are used to display a custom HTML pages for certain error
-   * codes. You might want to enable them in production only, but feel
-   * free to enable them in development as well.
+   * Páginas de status valem em todos os ambientes: nunca aparece stack, caminho
+   * ou mensagem interna na tela (a causa fica no log do servidor).
    */
-  protected renderStatusPages = app.inProduction
+  protected renderStatusPages = true
 
   /**
    * Status pages is a collection of error code range and a callback
    * to return the HTML contents to send as a response.
    */
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
-    '404': (error, { view }) => {
-      return view.render('pages/errors/not_found', { error })
+    '403': (error, { view }) => {
+      // token CSRF vencido também chega como 403: tem mensagem própria
+      if (error.code === 'E_BAD_CSRF_TOKEN') return view.render('pages/errors/csrf')
+      // só o AcessoNegadoException traz mensagem escrita para o usuário
+      const motivo = error.code === 'E_ACESSO_NEGADO' ? error.message : null
+      return view.render('pages/errors/forbidden', { motivo })
     },
-    '500..599': (error, { view }) => {
-      return view.render('pages/errors/server_error', { error })
-    },
+    '404': (_error, { view }) => view.render('pages/errors/not_found'),
+    '429': (_error, { view }) => view.render('pages/errors/too_many_requests'),
+    // a causa do 5xx fica no log do servidor (com stack); a tela nunca a mostra
+    '500..599': (_error, { view }) => view.render('pages/errors/server_error'),
   }
 
   /**

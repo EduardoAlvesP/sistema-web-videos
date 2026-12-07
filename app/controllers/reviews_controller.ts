@@ -1,3 +1,4 @@
+import AcessoNegadoException from '#exceptions/acesso_negado_exception'
 import Registro from '#models/registro'
 import Review from '#models/review'
 import { reviewValidator } from '#validators/review'
@@ -12,14 +13,14 @@ export default class ReviewsController {
   /**
    * Formulário de criar/editar. Registro inexistente -> 404; de outro -> 403.
    */
-  async edit({ params, view, response, auth }: HttpContext) {
+  async edit({ params, view, auth }: HttpContext) {
     const registro = await Registro.query()
       .where('id', params.id)
       .preload('video')
       .preload('review')
       .firstOrFail()
     if (registro.userId !== auth.getUserOrFail().id) {
-      return response.forbidden('Você não pode escrever review neste registro')
+      throw new AcessoNegadoException('Você não pode escrever review neste registro')
     }
 
     return view.render('pages/reviews/form', { registro, review: registro.review })
@@ -32,7 +33,7 @@ export default class ReviewsController {
   async store({ params, request, response, auth, session }: HttpContext) {
     const registro = await Registro.findOrFail(params.id)
     if (registro.userId !== auth.getUserOrFail().id) {
-      return response.forbidden('Você não pode escrever review neste registro')
+      throw new AcessoNegadoException('Você não pode escrever review neste registro')
     }
 
     const { texto, nota } = await request.validateUsing(reviewValidator)
@@ -64,7 +65,7 @@ export default class ReviewsController {
   async destroy({ params, response, auth, session }: HttpContext) {
     const review = await Review.query().where('id', params.id).preload('registro').firstOrFail()
     if (review.registro.userId !== auth.getUserOrFail().id) {
-      return response.forbidden('Você não pode excluir esta review')
+      throw new AcessoNegadoException('Você não pode excluir esta review')
     }
 
     await review.delete()

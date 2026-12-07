@@ -1,0 +1,10 @@
+@layouts.marketing({ title: 'Muitas tentativas' })
+  @erroPagina({
+    codigo: 429,
+    tom: 'erro',
+    titulo: 'Muitas tentativas',
+    texto: 'Muitas tentativas. Aguarde um minuto e tente de novo.',
+  })
+    @!saidaInicio()
+  @end
+@end

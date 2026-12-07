@@ -47,7 +47,7 @@
           @link({
             route: 'seguidores.index',
             routeParams: { id: perfil.id },
-            class: 'group',
+            class: 'group max-sm:py-1.5',
           })
             <span class="font-mono text-[22px] font-bold group-hover:text-rosa">
               {{ contagens.seguidores }}
@@ -61,7 +61,7 @@
           @link({
             route: 'seguidores.seguindo',
             routeParams: { id: perfil.id },
-            class: 'group',
+            class: 'group max-sm:py-1.5',
           })
             <span class="font-mono text-[22px] font-bold group-hover:text-rosa">
               {{ contagens.seguindo }}
@@ -116,6 +116,9 @@
         <div class="mt-6 flex flex-wrap items-end gap-x-3 gap-y-4">
           @link({ route: 'perfis.edit', class: 'btn btn--primary' })
             Editar perfil
+          @end
+          @link({ route: 'perfis.modulos.edit', class: 'btn btn--secondary' })
+            Editar módulos
           @end
           @link({ route: 'watchlist.index', class: 'btn btn--secondary' })
             Minha lista

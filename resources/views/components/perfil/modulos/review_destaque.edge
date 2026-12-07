@@ -1,0 +1,59 @@
+{{--
+  Módulo review_destaque: a review do dono com mais curtidas (criterio 'curtidas') ou mais
+  comentários ('comentarios'); só entra review com contagem >= 1. Ficha pautada.
+  Props: dados (PerfilModulosService.reviewDestaque), ehMeu, id.
+--}}
+@let(d = $props.get('dados'))
+@let(r = d.review)
+@let(curtidas = d.criterio === 'curtidas')
+@if(r)
+  <article class="ficha min-w-0">
+    <div class="flex items-start gap-3">
+      <img
+        src="{{ r.capa }}"
+        alt=""
+        loading="lazy"
+        class="mt-1.5 aspect-video w-[88px] shrink-0 border-2 border-tinta bg-tinta object-cover"
+      />
+      <div class="min-w-0">
+        <h3 class="leading-snug font-bold break-words">
+          @link({
+            route: 'videos.show',
+            routeParams: { id: r.videoId },
+            class: 'hover:text-rosa max-sm:inline-block max-sm:py-2',
+          })
+            {{ r.titulo }}
+          @end
+        </h3>
+        @if(r.nota)
+          @!disquetes({ nota: r.nota, tamanho: 15 })
+        @end
+      </div>
+    </div>
+    <p class="mt-2 line-clamp-[10] break-words whitespace-pre-line">{{ r.texto }}</p>
+    <p class="mt-2 flex flex-wrap items-center justify-between gap-3">
+      <span
+        class="inline-block -rotate-3 border-[3px] border-rosa bg-white px-2 font-mono text-sm leading-7 font-bold text-rosa"
+      >
+        {{
+          curtidas
+            ? `${r.qtd} ${r.qtd === 1 ? 'curtida' : 'curtidas'}`
+            : `${r.qtd} ${r.qtd === 1 ? 'comentário' : 'comentários'}`
+        }}
+      </span>
+      @link({
+        href: `${urlFor('videos.show', { id: r.videoId })}#review-${r.id}`,
+        class: 'il text-sm',
+      })
+        Ver no vídeo
+      @end
+    </p>
+  </article>
+@else
+  @!perfil.modulos.vazio({
+    texto: curtidas
+      ? 'Nenhuma review curtida ainda.'
+      : 'Nenhuma review comentada ainda.',
+    ehMeu: $props.get('ehMeu'),
+  })
+@end

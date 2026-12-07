@@ -179,21 +179,23 @@ test.group('Review: criar, editar e excluir (T13)', (group) => {
 
   test('tela do vídeo mostra review de outro usuário', async ({ client, assert }) => {
     const { video, registro } = await criarRegistro()
-    await Review.create({ registroId: registro.id, texto: 'Review da Ana <b>x</b>' })
+    const review = await Review.create({ registroId: registro.id, texto: 'Review da Ana <b>x</b>' })
     const outro = await User.create({ nome: 'Bia', email: 'bia@teste.com', password: 'senha12345' })
 
     const resposta = await client.get(`/videos/${video.id}`).loginAs(outro)
     resposta.assertTextIncludes('Ana')
     resposta.assertTextIncludes('nota 3 — 05/03/2026')
     resposta.assertTextIncludes('Review da Ana &lt;b&gt;x&lt;/b&gt;')
-    assert.notInclude(resposta.text(), '/reviews/')
+    // sem editar/excluir a review alheia (curtir e comentar, T18/T28, aparecem)
+    assert.notInclude(resposta.text(), `/reviews/${review.id}/excluir`)
+    assert.notInclude(resposta.text(), `/registros/${registro.id}/review`)
   })
 
   test('tela do vídeo: links de escrever/editar e lista vazia', async ({ client, assert }) => {
     const { user, video, registro } = await criarRegistro()
     const sem = await client.get(`/videos/${video.id}`).loginAs(user)
     sem.assertTextIncludes('Escrever review')
-    sem.assertTextIncludes('Ninguém escreveu uma review ainda.')
+    sem.assertTextIncludes('Ninguém escreveu review deste vídeo ainda.')
 
     await Review.create({ registroId: registro.id, texto: 'Minha review' })
     const com = await client.get(`/videos/${video.id}`).loginAs(user)

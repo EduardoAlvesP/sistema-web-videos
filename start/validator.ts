@@ -34,10 +34,21 @@ const mensagens = {
   'maxLength': 'O campo {{ field }} deve ter no máximo {{ max }} caracteres',
   'sameAs': 'As senhas não conferem',
   'database.unique': 'Este {{ field }} já está em uso',
+  'number': 'O campo {{ field }} deve ser um número',
+  'withoutDecimals': 'O campo {{ field }} deve ser um número inteiro',
+  'range': 'O campo {{ field }} deve estar entre {{ min }} e {{ max }}',
+  'min': 'O campo {{ field }} deve ser no mínimo {{ min }}',
+  'max': 'O campo {{ field }} deve ser no máximo {{ max }}',
+  'enum': 'Escolha uma das opções disponíveis',
+  'date': 'Informe uma data válida',
+  'regex': 'O campo {{ field }} está em um formato inválido',
+  'array': 'O campo {{ field }} deve ser uma lista',
   'url': 'Informe um endereço válido começando com https://',
   'videos.*.number': 'Escolha um vídeo da lista',
   'videos.*.database.exists': 'Esse vídeo não existe mais. Escolha outro.',
   'videos.array.maxLength': 'A vitrine tem no máximo 5 fitas',
+  // review (T13) e comentário (T28) usam o campo `texto`
+  'texto.required': 'Escreva alguma coisa antes de enviar',
   'codigo.fixedLength': 'O código da sala tem {{ size }} caracteres',
   'codigo.regex': 'O código da sala só tem letras e números',
 }
@@ -50,6 +61,14 @@ const campos = {
   bio: 'bio',
   foto: 'foto',
   codigo: 'código da sala',
+  nota: 'nota',
+  texto: 'texto',
+  url: 'link',
+  tags: 'tags',
+  data_assistido: 'data',
+  review: 'review',
+  estado: 'estado',
+  segundo: 'segundo',
 }
 
 vine.messagesProvider = new SimpleMessagesProvider(mensagens, campos)

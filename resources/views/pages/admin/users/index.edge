@@ -40,9 +40,15 @@
             </table>
           </div>
         @else
-          <p class="p-5 text-apagado">
-            Nenhum usuário cadastrado. Quem criar conta em "Criar conta" aparece aqui.
-          </p>
+          @estadoVazio({
+            plano: true,
+            class: 'p-5',
+            texto: 'Nenhum usuário cadastrado. Quem criar uma conta aparece aqui.',
+          })
+            @link({ route: 'admin.videos.index', class: 'btn btn--secondary btn--sm' })
+              Ver vídeos
+            @end
+          @end
         @end
       </div>
     </div>

@@ -1,100 +1,157 @@
 @layouts.app({ title: 'Vídeos' })
   <div class="page">
     <h1 class="font-display text-[32px] leading-tight">Vídeos</h1>
+    {{--
+      Barra de filtros (T10/T27): texto + ordenação no formulário; as etiquetas são links
+      que trocam só a tag (mantêm o texto e a ordem). Tudo GET: funciona sem JS.
+    --}}
+    <section class="mt-6 flex flex-col" aria-label="Filtros da busca">
+      <span class="aba">Filtros</span>
+      <div class="box flex flex-col gap-5 p-4 sm:p-5">
+        <form
+          method="GET"
+          action="{{ urlFor('videos.index') }}"
+          role="search"
+          class="flex flex-wrap items-end gap-3"
+          x-data
+        >
+          @if(tagSlug)
+            <input type="hidden" name="tag" value="{{ tagSlug }}" />
+          @end
 
-    <form
-      method="GET"
-      action="{{ route('videos.index') }}"
-      role="search"
-      class="mt-6 flex max-w-[620px] flex-wrap items-start gap-3"
-    >
-      <input
-        type="search"
-        name="q"
-        value="{{ q }}"
-        placeholder="Buscar por título"
-        aria-label="Buscar por título"
-        class="field__input min-w-0 flex-1 basis-[220px]"
-      />
-      @!button({ text: 'Buscar', type: 'submit', class: 'mb-0 min-h-12' })
-    </form>
+          <div class="field min-w-0 flex-1 basis-[220px]">
+            <label for="busca-q" class="field__label">Título</label>
+            <input
+              id="busca-q"
+              type="search"
+              name="q"
+              value="{{ q }}"
+              placeholder="Buscar por título"
+              class="field__input"
+            />
+          </div>
+          <div class="field basis-[180px]">
+            <label for="busca-ordem" class="field__label">Ordenar por</label>
+            {{-- muda -> envia (Alpine); sem JS, "Aplicar" faz o mesmo --}}
+            <select id="busca-ordem" name="ordem" @change="$el.form.requestSubmit()">
+              @each(o in ordens)
+                <option value="{{ o.valor }}" {{ o.valor === ordem ? 'selected' : '' }}>
+                  {{ o.rotulo }}
+                </option>
+              @end
+            </select>
+          </div>
+          @!button({ text: 'Buscar', type: 'submit', class: 'mb-0 min-h-12' })
+          <button type="submit" class="btn btn--secondary btn--sm mb-0 min-h-12" x-show="false">
+            Aplicar
+          </button>
+        </form>
 
-    <p class="mt-5 font-mono text-sm text-apagado">
-      {{ `${videos.total} ${videos.total === 1 ? 'resultado' : 'resultados'}` }}
-    </p>
+        <div class="flex flex-col gap-2.5">
+          <p class="text-sm font-bold">Tags</p>
+          @if(etiquetas.length)
+            <ul class="flex flex-wrap items-center gap-2" aria-label="Filtrar por tag">
+              @each(e in etiquetas)
+                <li>
+                  <a
+                    href="{{ e.url }}"
+                    class="etiqueta {{ e.ativa ? 'etiqueta--ativa' : '' }}"
+                    {{ e.ativa ? 'aria-current=true' : '' }}
+                    title="{{
+                      e.ativa
+                        ? 'Tirar o filtro desta tag'
+                        : `Ver só vídeos de ${e.nome}`
+                    }}"
+                  >
+                    {{ e.nome }}
+                    <span class="etiqueta__total">{{ e.total }}</span>
+                  </a>
+                </li>
+              @end
+
+              <li>
+                @link({ route: 'tags.index', class: 'il text-sm max-sm:py-3.5' })
+                  ver todas
+                @end
+              </li>
+            </ul>
+          @else
+            <p class="text-sm text-apagado">
+              
+              
+              
+              
+              
+              
+              
+              
+              Nenhum vídeo tem tag ainda.
+
+
+
+
+
+
+
+
+              @link({ route: 'tags.index', class: 'il' })
+                Página de tags
+              @end
+            </p>
+          @end
+        </div>
+      </div>
+    </section>
+    @if(resumo)
+      <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm">
+        <span>{{ resumo }}</span>
+        @link({
+          route: 'videos.index',
+          class:
+            'inline-flex items-center gap-1 border-2 border-tinta bg-white px-2 font-bold hover:text-rosa max-sm:min-h-11',
+          title: 'Limpar todos os filtros',
+        })
+          ×
+          <span>limpar</span>
+        @end
+      </p>
+    @else
+      <p class="mt-5 font-mono text-sm text-apagado">
+        {{ `${videos.total} ${videos.total === 1 ? 'resultado' : 'resultados'}` }}
+      </p>
+    @end
     @if(videos.length)
       <ul class="mt-4 grid gap-7 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
         @each(video in videos)
           <li class="min-w-0">
-            <article class="h-full">
-              @link({
-                route: 'videos.show',
-                routeParams: { id: video.id },
-                class:
-                  'box group flex h-full flex-col transition-transform hover:-translate-y-0.5',
-              })
-                <img
-                  src="{{ video.capa }}"
-                  alt="Capa do vídeo {{ video.titulo }}"
-                  loading="lazy"
-                  class="aspect-video w-full border-b-2 border-tinta bg-tinta object-cover"
-                />
-
-                <div class="flex flex-col gap-1 p-4">
-                  <h2 class="font-bold leading-snug break-words group-hover:text-rosa">
-                    {{ video.titulo }}
-                  </h2>
-                  <span class="text-sm text-apagado">
-                    {{ video.canal ? video.canal.nome : '—' }}
-                  </span>
-                </div>
-              @end
-            </article>
+            @!videoCard({ video })
           </li>
         @end
       </ul>
     @else
-      <div class="box mt-4 max-w-[620px] p-6">
-        <p class="font-bold">Nenhum vídeo encontrado</p>
-        <p class="mt-2 text-apagado">
-          <span>
-            {{
-              q
-                ? 'Tente outra palavra do título ou'
-                : 'O acervo ainda está vazio.'
-            }}
-          </span>
-          @link({ route: 'videos.create', class: 'il' })
-            arquive um vídeo do YouTube
-          @end
-
-          <span>colando o link dele.</span>
-        </p>
-      </div>
-    @end
-    @if(videos.hasPages)
-      <nav aria-label="Paginação" class="mt-10 flex flex-wrap items-center gap-4">
-        @if(videos.currentPage > 1)
-          @link({
-            href: videos.getPreviousPageUrl(),
-            class: 'btn btn--secondary btn--sm',
-          })
-            Anterior
+      @estadoVazio({
+        class: 'mt-4',
+        titulo: q
+          ? `Nenhum vídeo encontrado para “${q}”.`
+          : tagSlug
+            ? 'Nenhum vídeo encontrado com esta tag.'
+            : resumo
+              ? 'Nenhum vídeo encontrado com estes filtros.'
+              : 'O acervo ainda está vazio.',
+        texto: resumo
+          ? 'Tire um filtro ou envie o vídeo que você procura.'
+          : 'Envie o primeiro vídeo colando o link do YouTube.',
+      })
+        @if(resumo)
+          @link({ route: 'videos.index', class: 'btn btn--secondary btn--sm' })
+            Limpar filtros
           @end
         @end
-
-        <span class="font-mono text-sm">
-          Página
-          {{ videos.currentPage }}
-          de
-          {{ videos.lastPage }}
-        </span>
-        @if(videos.hasMorePages)
-          @link({ href: videos.getNextPageUrl(), class: 'btn btn--secondary btn--sm' })
-            Próxima
-          @end
+        @link({ route: 'videos.create', class: 'btn btn--primary btn--sm' })
+          Enviar um vídeo
         @end
-      </nav>
+      @end
     @end
+    @!paginacao({ pagina: videos })
   </div>
 @end

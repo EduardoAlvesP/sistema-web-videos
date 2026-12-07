@@ -1,0 +1,60 @@
+{{--
+  Módulo mais_visto: o vídeo com mais registros do dono (desempate: registro mais recente).
+  Carimbo "ASSISTIDO N×" com N >= 2; com N = 1, só "ASSISTIDO".
+  Props: dados (PerfilModulosService.maisVisto; null = nenhum registro), ehMeu, id.
+--}}
+@let(d = $props.get('dados'))
+@if(d)
+  <article class="flex flex-col gap-3">
+    <div class="relative">
+      @link({
+        route: 'videos.show',
+        routeParams: { id: d.id },
+        class: 'block',
+        tabindex: '-1',
+        'aria-hidden': 'true',
+      })
+        <img
+          src="{{ d.capa }}"
+          alt=""
+          loading="lazy"
+          class="aspect-video w-full border-2 border-tinta bg-tinta object-cover"
+        />
+      @end
+
+      <span
+        class="absolute top-3 right-3 inline-block -rotate-6 border-[3px] border-rosa bg-white px-2.5 py-0.5 font-mono text-base font-bold text-rosa"
+      >
+        {{ d.vezes >= 2 ? `ASSISTIDO ${d.vezes}×` : 'ASSISTIDO' }}
+      </span>
+    </div>
+    <h3 class="font-bold break-words">
+      @link({
+        route: 'videos.show',
+        routeParams: { id: d.id },
+        class: 'hover:text-rosa max-sm:inline-block max-sm:py-2',
+      })
+        {{ d.titulo }}
+      @end
+    </h3>
+    <p class="text-sm text-apagado">
+      {{ d.canal ?? '—' }}
+      @if(d.duracao)
+        ·
+        <span class="font-mono">{{ d.duracao }}</span>
+      @end
+    </p>
+    <p class="font-mono text-sm">
+      {{
+        d.vezes >= 2
+          ? `primeira vez em ${d.primeira}, última em ${d.ultima}`
+          : `assistido em ${d.primeira}`
+      }}
+    </p>
+  </article>
+@else
+  @!perfil.modulos.vazio({
+    texto: 'Nenhum vídeo assistido ainda.',
+    ehMeu: $props.get('ehMeu'),
+  })
+@end

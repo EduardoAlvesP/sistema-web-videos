@@ -47,6 +47,7 @@
                       <input type="hidden" name="voltar" value="lista" />
                       @!button({
                         text: 'Remover',
+                        'aria-label': `Remover ${item.video.titulo} da lista`,
                         type: 'submit',
                         variant: 'secondary',
                         size: 'sm',
@@ -59,14 +60,16 @@
             @end
           </ul>
         @else
-          <p class="mt-6 text-apagado">
-            <span>Sua lista está vazia. Escolha algo em</span>
-            @link({ route: 'videos.index', class: 'il' })
-              Vídeos
+          @estadoVazio({
+            plano: true,
+            class: 'mt-6',
+            titulo: 'Sua lista está vazia.',
+            texto: 'Em um vídeo, use “Assistir depois” para guardá-lo aqui.',
+          })
+            @link({ route: 'videos.index', class: 'btn btn--primary btn--sm' })
+              Buscar vídeos
             @end
-
-            <span>e clique em "Assistir depois".</span>
-          </p>
+          @end
         @end
       </div>
     </div>

@@ -1,0 +1,200 @@
+{{--
+  Uma linha da lista "Seus módulos" (tela Editar módulos). A mesma marcação serve para as
+  linhas vindas do servidor e para o <template> de módulo novo (posicao null): o Alpine
+  (editorModulos, resources/js/app.js) renumera nomes e ids na ordem da lista
+  (modulos[0][tipo], modulos[0][criterio]...). Sem JS, a lista já sai numerada daqui.
+  Props: linha ({ tipo, valores, indice }), definicao (do registry), posicao (número ou
+  null), erros (inputErrorsBag; chave modulos.<indice>.<campo>).
+--}}
+@let(linha = $props.get('linha'))
+@let(def = $props.get('definicao'))
+@let(i = $props.get('posicao'))
+@let(erros = $props.get('erros') ?? {})
+@let(rotulo = def.rotulo)
+@let(erro = (campo) =>
+  linha.indice === null ? null : (erros[`modulos.${linha.indice}.${campo}`] ?? null))
+@let(nome = (campo) => (i === null ? '' : `modulos[${i}][${campo}]`))
+@let(idCampo = (campo) => `modulo-${i === null ? 'novo' : i}-${campo}`)
+@let(valor = (campo) => linha.valores[campo] ?? '')
+
+<li
+  data-modulo
+  data-tipo="{{ linha.tipo }}"
+  data-rotulo="{{ rotulo }}"
+  data-genero="{{ def.genero }}"
+  class="border-2 border-tinta bg-white p-4"
+>
+  <input type="hidden" data-campo="tipo" name="{{ nome('tipo') }}" value="{{ linha.tipo }}" />
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <span data-posicao class="w-7 font-mono font-bold text-apagado">
+      {{ i === null ? '' : `${i + 1}.` }}
+    </span>
+    <span class="min-w-0 flex-1 font-bold">{{ rotulo }}</span>
+    <span class="flex shrink-0 items-center gap-2" x-cloak>
+      <button
+        type="button"
+        data-acao="subir"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0"
+        aria-label="Mover {{ rotulo }} para cima"
+        x-on:click="mover($event, -1)"
+      >
+        <span aria-hidden="true">▲</span>
+      </button>
+      <button
+        type="button"
+        data-acao="descer"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0"
+        aria-label="Mover {{ rotulo }} para baixo"
+        x-on:click="mover($event, 1)"
+      >
+        <span aria-hidden="true">▼</span>
+      </button>
+      <button
+        type="button"
+        data-acao="remover"
+        class="btn btn--secondary btn--sm mr-0 mb-[3px] w-11 px-0 text-erro"
+        aria-label="Remover {{ rotulo }}"
+        x-on:click="remover($event)"
+      >
+        <span aria-hidden="true" class="text-xl">×</span>
+      </button>
+    </span>
+  </div>
+  @if(erro('tipo'))
+    <p class="field__error mt-2" data-erro="tipo">{{ erro('tipo')[0] }}</p>
+  @end
+  @if(linha.tipo === 'review_destaque')
+    <div class="field mt-3">
+      <label for="{{ idCampo('criterio') }}" data-para="criterio" class="field__label">
+        Destacar a review com
+      </label>
+      <select
+        id="{{ idCampo('criterio') }}"
+        data-campo="criterio"
+        name="{{ nome('criterio') }}"
+        aria-invalid="{{ erro('criterio') ? 'true' : 'false' }}"
+        {{
+          erro('criterio')
+            ? html.attrs({ 'aria-describedby': `${idCampo('criterio')}-erro` })
+            : ''
+        }}
+      >
+        <option value="curtidas" {{ valor('criterio') !== 'comentarios' ? 'selected' : '' }}>
+          mais curtidas
+        </option>
+        <option value="comentarios" {{ valor('criterio') === 'comentarios' ? 'selected' : '' }}>
+          mais comentários
+        </option>
+      </select>
+      @if(erro('criterio'))
+        <p id="{{ idCampo('criterio') }}-erro" data-erro="criterio" class="field__error">
+          {{ erro('criterio')[0] }}
+        </p>
+      @end
+    </div>
+  @end
+  @if(linha.tipo === 'citacao')
+    <div class="field mt-3">
+      <label for="{{ idCampo('texto') }}" data-para="texto" class="field__label">Citação</label>
+      <textarea
+        id="{{ idCampo('texto') }}"
+        data-campo="texto"
+        name="{{ nome('texto') }}"
+        rows="3"
+        maxlength="200"
+        aria-invalid="{{ erro('texto') ? 'true' : 'false' }}"
+        {{
+          erro('texto')
+            ? html.attrs({ 'aria-describedby': `${idCampo('texto')}-erro` })
+            : ''
+        }}
+      >{{ valor('texto') }}</textarea>
+      <p class="field__hint">Só texto, até 200 caracteres.</p>
+      @if(erro('texto'))
+        <p id="{{ idCampo('texto') }}-erro" data-erro="texto" class="field__error">
+          {{ erro('texto')[0] }}
+        </p>
+      @end
+    </div>
+    <div class="field mt-3">
+      <label for="{{ idCampo('fonte') }}" data-para="fonte" class="field__label">
+        Fonte (opcional)
+      </label>
+      <input
+        id="{{ idCampo('fonte') }}"
+        data-campo="fonte"
+        name="{{ nome('fonte') }}"
+        class="field__input"
+        maxlength="60"
+        value="{{ valor('fonte') }}"
+        placeholder="escrita por…"
+        aria-invalid="{{ erro('fonte') ? 'true' : 'false' }}"
+        {{
+          erro('fonte')
+            ? html.attrs({ 'aria-describedby': `${idCampo('fonte')}-erro` })
+            : ''
+        }}
+      />
+      @if(erro('fonte'))
+        <p id="{{ idCampo('fonte') }}-erro" data-erro="fonte" class="field__error">
+          {{ erro('fonte')[0] }}
+        </p>
+      @end
+    </div>
+  @end
+  @if(linha.tipo === 'gif')
+    <div class="field mt-3">
+      <label for="{{ idCampo('url') }}" data-para="url" class="field__label">Link da imagem</label>
+      <input
+        id="{{ idCampo('url') }}"
+        data-campo="url"
+        name="{{ nome('url') }}"
+        type="url"
+        inputmode="url"
+        class="field__input"
+        maxlength="500"
+        value="{{ valor('url') }}"
+        placeholder="https://media.giphy.com/…"
+        aria-invalid="{{ erro('url') ? 'true' : 'false' }}"
+        {{
+          erro('url')
+            ? html.attrs({ 'aria-describedby': `${idCampo('url')}-erro` })
+            : ''
+        }}
+      />
+      <p class="field__hint">
+        Link https que termine em .gif, .webp, .png, .jpg ou .jpeg, ou do Giphy, Tenor ou Imgur.
+      </p>
+      @if(erro('url'))
+        <p id="{{ idCampo('url') }}-erro" data-erro="url" class="field__error">
+          {{ erro('url')[0] }}
+        </p>
+      @end
+    </div>
+    <div class="field mt-3">
+      <label for="{{ idCampo('alt') }}" data-para="alt" class="field__label">
+        Descrição da imagem (opcional)
+      </label>
+      <input
+        id="{{ idCampo('alt') }}"
+        data-campo="alt"
+        name="{{ nome('alt') }}"
+        class="field__input"
+        maxlength="80"
+        value="{{ valor('alt') }}"
+        aria-invalid="{{ erro('alt') ? 'true' : 'false' }}"
+        {{
+          erro('alt')
+            ? html.attrs({ 'aria-describedby': `${idCampo('alt')}-erro` })
+            : ''
+        }}
+      />
+      <p class="field__hint">Para quem usa leitor de tela. Até 80 caracteres.</p>
+      @if(erro('alt'))
+        <p id="{{ idCampo('alt') }}-erro" data-erro="alt" class="field__error">
+          {{ erro('alt')[0] }}
+        </p>
+      @end
+    </div>
+  @end
+</li>

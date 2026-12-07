@@ -1,0 +1,35 @@
+{{--
+  Card de vídeo da grade (busca T10/T27 e página da tag T27).
+  Props: video (com canal pré-carregado). Na ordenação por nota, mostra a média
+  ($extras.nota_media, vinda do LEFT JOIN da busca).
+--}}
+@let(video = $props.get('video'))
+@let(media = video.$extras.nota_media)
+<article class="h-full">
+  @link({
+    route: 'videos.show',
+    routeParams: { id: video.id },
+    class: 'box group flex h-full flex-col transition-transform hover:-translate-y-0.5',
+  })
+    <img
+      src="{{ video.capa }}"
+      alt="Capa do vídeo {{ video.titulo }}"
+      loading="lazy"
+      class="aspect-video w-full border-b-2 border-tinta bg-tinta object-cover"
+    />
+
+    <div class="flex flex-col gap-1 p-4">
+      <h2 class="font-bold leading-snug break-words group-hover:text-rosa">{{ video.titulo }}</h2>
+      <span class="text-sm text-apagado">{{ video.canal ? video.canal.nome : '—' }}</span>
+      @if(media !== undefined)
+        <span class="font-mono text-sm font-bold">
+          {{
+            media === null
+              ? 'sem nota'
+              : `média ${Number(media).toFixed(1).replace('.', ',')}`
+          }}
+        </span>
+      @end
+    </div>
+  @end
+</article>

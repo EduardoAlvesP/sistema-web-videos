@@ -28,6 +28,7 @@
     @stack('dumper')
   </head>
   <body class="min-h-screen bg-papel text-tinta font-sans">
+    <a href="#conteudo" class="pular">Pular para o conteúdo</a>
     <header class="bg-tinta text-papel">
       <div
         class="mx-auto flex max-w-[1168px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 sm:px-6 md:min-h-[84px] md:flex-nowrap"
@@ -44,7 +45,7 @@
               exact: item.exact,
               inativoEm: item.inativoEm,
               class:
-                'py-1 font-semibold underline-offset-[6px] decoration-2 decoration-rosa hover:text-white aria-[current=page]:text-white aria-[current=page]:underline',
+                'inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline-offset-[6px] decoration-2 decoration-rosa hover:text-white aria-[current=page]:text-white aria-[current=page]:underline',
             })
               {{ item.label }}
             @end
@@ -58,7 +59,17 @@
             
             
             
+            
+            
+            
+            
+            
             Sair
+
+
+
+
+
 
 
 
@@ -69,7 +80,9 @@
       </div>
     </header>
 
-    <main class="flex min-h-[calc(100vh-84px)]">{{{ await $slots.main() }}}</main>
+    <main id="conteudo" tabindex="-1" class="flex min-h-[calc(100vh-84px)]">
+      {{{ await $slots.main() }}}
+    </main>
     @include('partials/flash_alerts')
   </body>
 </html>
